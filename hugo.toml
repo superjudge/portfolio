@@ -1,3 +1,86 @@
 baseURL = 'https://example.org/'
-locale = 'en-us'
-title = 'My New Hugo Project'
+locale = 'en-US'
+title = 'Astrid Lindholm — Photography'
+
+# Site generation settings
+enableRobotsTXT = true
+summaryLength = 30
+
+[pagination]
+  pagerSize = 9
+
+[taxonomies]
+  tag = 'tags'
+  series = 'series'
+
+[permalinks]
+  [permalinks.page]
+    portfolio = '/portfolio/:slug/'
+    journal = '/journal/:slug/'
+
+[imaging]
+  quality = 85
+  resampleFilter = 'catmullrom'
+  anchor = 'smart'
+  [imaging.exif]
+    includeFields = '.*'
+    excludeFields = ''
+
+[params]
+  description = 'Minimalist Nordic photography exploring quiet landscapes, winter light, coastal silence, and architectural geometry.'
+  author = 'Astrid Lindholm'
+  location = 'Stockholm, Sweden'
+  email = 'studio@astridlindholm.com'
+  copyright = '© 2026 Astrid Lindholm. All rights reserved.'
+  keywords = ['photography', 'nordic', 'landscape', 'scandinavia', 'minimalism', 'fine art']
+  
+  [params.social]
+    instagram = 'https://instagram.com/astridlindholm_photo'
+    bluesky = 'https://bsky.app/profile/astridlindholm.bsky.social'
+    email = 'mailto:studio@astridlindholm.com'
+
+[menus]
+  [[menus.main]]
+    name = 'Portfolio'
+    pageRef = '/portfolio'
+    weight = 10
+
+  [[menus.main]]
+    name = 'Journal'
+    pageRef = '/journal'
+    weight = 20
+
+  [[menus.main]]
+    name = 'About'
+    pageRef = '/about'
+    weight = 30
+
+  [[menus.main]]
+    name = 'Contact'
+    pageRef = '/contact'
+    weight = 40
+
+  [[menus.footer]]
+    name = 'Portfolio'
+    pageRef = '/portfolio'
+    weight = 10
+
+  [[menus.footer]]
+    name = 'Journal'
+    pageRef = '/journal'
+    weight = 20
+
+  [[menus.footer]]
+    name = 'About'
+    pageRef = '/about'
+    weight = 30
+
+  [[menus.footer]]
+    name = 'Contact'
+    pageRef = '/contact'
+    weight = 40
+
+  [[menus.footer]]
+    name = 'RSS'
+    url = '/index.xml'
+    weight = 50
