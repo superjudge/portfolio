@@ -1,0 +1,18 @@
+# Hugo build output
+public/
+resources/_gen/
+.hugo_build.lock
+
+# Operating System Files
+.DS_Store
+Thumbs.db
+
+# Editor and IDE directories
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Temporary / Log files
+*.log
