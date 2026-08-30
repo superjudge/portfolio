@@ -1,0 +1,50 @@
+<footer class="site-footer">
+  <div class="footer-container">
+    <div class="footer-brand-col">
+      <div class="footer-brand">{{ site.Params.author | default site.Title }}</div>
+      {{ with site.Params.location }}
+        <p class="footer-location">{{ . }}</p>
+      {{ end }}
+      {{ with site.Params.email }}
+        <p class="footer-email"><a href="mailto:{{ . }}" class="footer-link">{{ . }}</a></p>
+      {{ end }}
+    </div>
+
+    <div class="footer-nav-col">
+      <div class="footer-heading">Navigation</div>
+      <ul class="footer-links">
+        {{ range site.Menus.footer }}
+          <li>
+            <a href="{{ .URL }}" class="footer-link">{{ .Name }}</a>
+          </li>
+        {{ end }}
+      </ul>
+    </div>
+
+    <div class="footer-social-col">
+      <div class="footer-heading">Connect</div>
+      <ul class="footer-links">
+        {{ with site.Params.social.instagram }}
+          <li>
+            <a href="{{ . }}" class="footer-link" target="_blank" rel="noopener noreferrer">Instagram</a>
+          </li>
+        {{ end }}
+        {{ with site.Params.social.bluesky }}
+          <li>
+            <a href="{{ . }}" class="footer-link" target="_blank" rel="noopener noreferrer">Bluesky</a>
+          </li>
+        {{ end }}
+        {{ with site.Params.social.email }}
+          <li>
+            <a href="{{ . }}" class="footer-link">Direct Inquiry</a>
+          </li>
+        {{ end }}
+      </ul>
+    </div>
+  </div>
+
+  <div class="container footer-bottom">
+    <div>{{ site.Params.copyright | default (printf "© %d %s. All rights reserved." now.Year site.Title) }}</div>
+    <div>Static-First Architecture</div>
+  </div>
+</footer>

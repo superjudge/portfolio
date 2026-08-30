@@ -1,0 +1,140 @@
+{{ define "main" }}
+<div class="container">
+  {{/* Hero Statement & Overview */}}
+  <section class="home-hero" aria-labelledby="hero-heading">
+    <div class="home-statement-wrapper">
+      <h1 id="hero-heading" class="sr-only">{{ site.Title }}</h1>
+      {{ with .Params.statement }}
+        <p class="home-statement">{{ . }}</p>
+      {{ end }}
+      {{ with .Content }}
+        <div class="home-intro prose">
+          {{ . }}
+        </div>
+      {{ end }}
+    </div>
+  </section>
+
+  {{/* Featured Portfolio Series */}}
+  {{ $allSeries := where site.RegularPages "Section" "portfolio" }}
+  {{ $featuredSeries := where $allSeries ".Params.featured" true }}
+  {{ if not (gt (len $featuredSeries) 0) }}
+    {{ $featuredSeries = first 3 (sort $allSeries ".Params.weight" "asc") }}
+  {{ end }}
+
+  {{ if gt (len $featuredSeries) 0 }}
+    <section class="home-section" aria-labelledby="featured-series-heading">
+      <div class="home-section-header">
+        <h2 id="featured-series-heading" class="home-section-title">Selected Series</h2>
+        <a href="/portfolio/" class="home-section-link">View All Series →</a>
+      </div>
+
+      <div class="series-grid">
+        {{ range $featuredSeries }}
+          <article class="series-card">
+            <a href="{{ .RelPermalink }}" class="series-card-link">
+              <div class="series-card-media">
+                {{ $cover := "" }}
+                {{ with .Params.hero_image }}
+                  {{ $cover = $.Resources.GetMatch . }}
+                {{ end }}
+                {{ if not $cover }}
+                  {{ $cover = index (.Resources.ByType "image") 0 }}
+                {{ end }}
+
+                {{ if $cover }}
+                  {{ $thumb := $cover.Fit "800x600 webp q85" }}
+                  <img 
+                    src="{{ $thumb.RelPermalink }}" 
+                    width="{{ $thumb.Width }}" 
+                    height="{{ $thumb.Height }}" 
+                    alt="{{ .Title }}" 
+                    class="series-card-img" 
+                    loading="lazy"
+                  >
+                {{ else }}
+                  <div class="series-card-placeholder">
+                    <span>{{ .Params.location | default .Title }}</span>
+                  </div>
+                {{ end }}
+              </div>
+            </a>
+
+            <div class="series-card-content">
+              <div class="series-card-meta">
+                {{ with .Params.location }}
+                  <span>{{ . }}</span>
+                {{ end }}
+                {{ if and .Params.location .Date }}
+                  <span>·</span>
+                {{ end }}
+                {{ if .Date }}
+                  <span>{{ .Date.Format "2006" }}</span>
+                {{ end }}
+              </div>
+
+              <h3 class="series-card-title">
+                <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+              </h3>
+
+              {{ with .Params.summary }}
+                <p class="series-card-summary">{{ . }}</p>
+              {{ end }}
+
+              {{ with .Params.tags }}
+                <div class="tag-list">
+                  {{ range first 3 . }}
+                    <a href="/tags/{{ . | urlize }}/" class="tag-pill">{{ . }}</a>
+                  {{ end }}
+                </div>
+              {{ end }}
+            </div>
+          </article>
+        {{ end }}
+      </div>
+    </section>
+  {{ end }}
+
+  {{/* Recent Journal Entries */}}
+  {{ $journalPosts := first 2 (where site.RegularPages "Section" "journal") }}
+  {{ if gt (len $journalPosts) 0 }}
+    <section class="home-section" aria-labelledby="journal-preview-heading">
+      <div class="home-section-header">
+        <h2 id="journal-preview-heading" class="home-section-title">Field Notes & Journal</h2>
+        <a href="/journal/" class="home-section-link">View Journal →</a>
+      </div>
+
+      <div class="journal-list">
+        {{ range $journalPosts }}
+          <article class="journal-entry-card">
+            <div class="journal-entry-meta">
+              <time datetime="{{ .Date.Format "2006-01-02" }}" class="journal-entry-date">
+                {{ .Date.Format "January 2, 2006" }}
+              </time>
+              {{ with .Params.location }}
+                <span class="journal-entry-location">{{ . }}</span>
+              {{ end }}
+            </div>
+
+            <div class="journal-entry-content">
+              <h3 class="journal-entry-title">
+                <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+              </h3>
+              {{ with .Params.summary }}
+                <p class="journal-entry-summary">{{ . }}</p>
+              {{ end }}
+              {{ with .Params.tags }}
+                <div class="tag-list">
+                  {{ range . }}
+                    <a href="/tags/{{ . | urlize }}/" class="tag-pill">{{ . }}</a>
+                  {{ end }}
+                </div>
+              {{ end }}
+            </div>
+          </article>
+        {{ end }}
+      </div>
+    </section>
+  {{ end }}
+</div>
+{{ end }}

@@ -1,0 +1,55 @@
+{{ define "main" }}
+<div class="container">
+  <header class="page-header">
+    <div class="eyebrow">Field Notes & Essays</div>
+    <h1 class="page-title">{{ .Title }}</h1>
+    {{ with .Params.description }}
+      <p class="page-summary lead">{{ . }}</p>
+    {{ else with .Params.summary }}
+      <p class="page-summary lead">{{ . }}</p>
+    {{ end }}
+  </header>
+
+  {{ $paginator := .Paginate .Pages }}
+  
+  {{ if gt (len $paginator.Pages) 0 }}
+    <div class="journal-list">
+      {{ range $paginator.Pages }}
+        <article class="journal-entry-card">
+          <div class="journal-entry-meta">
+            <time datetime="{{ .Date.Format "2006-01-02" }}" class="journal-entry-date">
+              {{ .Date.Format "January 2, 2006" }}
+            </time>
+            {{ with .Params.location }}
+              <span class="journal-entry-location">{{ . }}</span>
+            {{ end }}
+            <span class="journal-entry-reading-time">{{ .ReadingTime }} min read</span>
+          </div>
+
+          <div class="journal-entry-content">
+            <h2 class="journal-entry-title">
+              <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+            </h2>
+
+            {{ with .Params.summary }}
+              <p class="journal-entry-summary">{{ . }}</p>
+            {{ end }}
+
+            {{ with .Params.tags }}
+              <div class="tag-list">
+                {{ range . }}
+                  <a href="/tags/{{ . | urlize }}/" class="tag-pill">{{ . }}</a>
+                {{ end }}
+              </div>
+            {{ end }}
+          </div>
+        </article>
+      {{ end }}
+    </div>
+
+    {{ partial "pagination.html" . }}
+  {{ else }}
+    <p class="lead">No journal entries published yet.</p>
+  {{ end }}
+</div>
+{{ end }}
