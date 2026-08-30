@@ -2,7 +2,7 @@
 
 - **Task ID**: TASK-005
 - **Assigned Agent**: `gallery-engineer`
-- **Status**: **READY**
+- **Status**: **DONE** (Approved & Merged in `30c1bbe`)
 
 ---
 
@@ -25,7 +25,7 @@ Implement the gallery and portfolio layout templates, responsive image presentat
 
 - `layouts/portfolio/list.html` (Portfolio index grid)
 - `layouts/portfolio/single.html` (Series detail view and gallery presentation)
-- `layouts/partials/gallery/**` (Image figure partials, photo grid partials, metadata cards)
+- `layouts/partials/gallery/**` (Image figure partials, photo grid partials, metadata cards, modal)
 - `assets/js/**` (Minimal progressive enhancement script or HTMX integration)
 - `docs/gallery/**` (Gallery implementation documentation)
 
@@ -39,7 +39,7 @@ Implement the gallery and portfolio layout templates, responsive image presentat
   - `config/**` / `hugo.toml`
   - `layouts/_default/**` (owned by `theme-engineer`)
   - `layouts/journal/**` (owned by `theme-engineer`)
-  - `assets/css/**` (broad sitewide styles owned by `theme-engineer`; coordinate shared class names)
+  - `assets/css/**` (broad sitewide styles owned by `theme-engineer`)
 
 ---
 
@@ -55,17 +55,17 @@ Implement the gallery and portfolio layout templates, responsive image presentat
    - Responsive photo grid iterating over `.Params.images` or discovered page bundle image resources.
    - Photo presentation: Large, breathing room, subtle captioning with technical details (aperture, focal length, shutter speed, ISO) when available.
 
-3. **Hugo Image Processing Partial (`layouts/partials/gallery/picture.html` or `image.html`)**:
+3. **Hugo Image Processing Partial (`layouts/partials/gallery/picture.html`)**:
    - Safe lookup using `$.Resources.GetMatch .file` (with graceful fallback if image file is not yet present).
    - Generate responsive `srcset` with WebP and fallback JPEG variants (e.g. 640w, 1200w, 1920w).
    - Zero Cumulative Layout Shift (CLS): Explicit `width` and `height` attributes derived from Hugo image object (`$img.Width`, `$img.Height`) and CSS `aspect-ratio`.
    - Mandatory accessible alt text (`.alt` with fallback to `.title`).
 
 4. **Progressive Enhancement (HTMX / Minimal JS)**:
-   - If HTMX is used (e.g. for smooth image modal/detail swap or tag filtering), it must be unobtrusive:
-     - Outer elements must use `<a href="/portfolio/<series-slug>/">`.
-     - `hx-get` points to partial endpoints or degrades gracefully.
-   - Keyboard navigation support for gallery browsing.
+   - If JS is used, it must be unobtrusive:
+     - Outer elements must use `<a href="#photo-N">`.
+     - 100% functional without JavaScript enabled.
+   - Keyboard navigation support for gallery browsing (`ArrowLeft`, `ArrowRight`, `Escape`) with focus restoration.
 
 5. **Documentation**:
    - Create `docs/gallery/gallery-architecture.md` detailing image processing partial usage, responsive breakpoints, and progressive enhancement degradation.
@@ -74,17 +74,12 @@ Implement the gallery and portfolio layout templates, responsive image presentat
 
 ## 6. Dependencies
 
-- **Predecessor**: TASK-003 (Complete).
-- **Parallel Work**: TASK-004 (`theme-engineer` working in `layouts/_default/`, `assets/css/`).
+- **Predecessor**: TASK-003, TASK-004 (Complete).
 
 ---
 
-## 7. Expected Handoff & Next Owner
+## 7. Delivery Summary & Output
 
-Upon completion, `gallery-engineer` must report:
-1. Summary of changes made.
-2. List of templates and partials created.
-3. Verification results confirming full static usability with JS disabled.
-4. Open questions or items for `quality-auditor`.
-
-**Next Step**: Verification and quality audit in Phase 4.
+- Implemented by `gallery-engineer` in branch `implement_phase_three_gallery` (`30c1bbe`).
+- Created `layouts/portfolio/list.html`, `layouts/portfolio/single.html`, `layouts/partials/gallery/` (`picture.html`, `figure.html`, `grid.html`, `meta.html`, `modal.html`, `styles.html`), `assets/js/gallery.js`, and `docs/gallery/gallery-architecture.md`.
+- Verified and approved by `site-manager` on 2026-08-30.
