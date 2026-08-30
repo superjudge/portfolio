@@ -1,0 +1,90 @@
+{{/*
+  gallery/figure.html — Semantic Photographic Plate Partial
+  
+  Accepts a dict:
+    - page: Parent page context
+    - image: Map/object containing image metadata
+    - index: 1-indexed photo position
+    - total: Total number of photos in series
+*/}}
+
+{{ $page := .page }}
+{{ $imgMeta := .image }}
+{{ $index := .index }}
+{{ $total := .total | default 1 }}
+
+{{ $file := $imgMeta.file | default "" }}
+{{ $title := $imgMeta.title | default (printf "Photograph %d" $index) }}
+{{ $alt := $imgMeta.alt | default $title }}
+{{ $location := $imgMeta.location | default $page.Params.location }}
+{{ $camera := $imgMeta.camera | default $page.Params.camera }}
+{{ $year := $imgMeta.year | default ($page.Date.Format "2006") }}
+{{ $loading := cond (le $index 2) "eager" "lazy" }}
+
+<figure class="gallery-figure" id="photo-{{ $index }}" data-photo-index="{{ $index }}">
+  <div class="gallery-media-wrapper">
+    <a href="#photo-{{ $index }}" class="gallery-media-link" data-gallery-item aria-label="View photograph {{ $index }}: {{ $title }}">
+      {{ partial "gallery/picture.html" (dict "page" $page "file" $file "alt" $alt "title" $title "class" "gallery-img-plate" "loading" $loading) }}
+    </a>
+  </div>
+
+  <figcaption class="gallery-caption">
+    <div class="gallery-caption-editorial">
+      <h3 class="gallery-photo-title">
+        <a href="#photo-{{ $index }}">{{ $title }}</a>
+      </h3>
+
+      {{ with $imgMeta.caption }}
+        <p class="gallery-photo-desc">{{ . }}</p>
+      {{ end }}
+
+      <div class="gallery-photo-meta">
+        <span>Plate {{ $index }} of {{ $total }}</span>
+        {{ with $location }}
+          <span>·</span>
+          <span>{{ . }}</span>
+        {{ end }}
+        {{ with $year }}
+          <span>·</span>
+          <span>{{ . }}</span>
+        {{ end }}
+        <span>·</span>
+        <a href="#photo-{{ $index }}" class="gallery-anchor-link" title="Direct anchor link to photograph {{ $index }}">#photo-{{ $index }}</a>
+      </div>
+    </div>
+
+    {{/* Technical Photographic Specs */}}
+    {{ $hasSpecs := or $imgMeta.focal_length $imgMeta.aperture $imgMeta.shutter_speed $imgMeta.iso $camera }}
+    {{ if $hasSpecs }}
+      <div class="gallery-specs" aria-label="Technical Exposure Details">
+        {{ with $camera }}
+          <div class="gallery-spec-camera">{{ . }}</div>
+        {{ end }}
+        {{ with $imgMeta.focal_length }}
+          <div class="gallery-spec-item" title="Focal Length">
+            <span class="sr-only">Focal Length:</span>
+            <strong>{{ . }}</strong>
+          </div>
+        {{ end }}
+        {{ with $imgMeta.aperture }}
+          <div class="gallery-spec-item" title="Aperture">
+            <span class="sr-only">Aperture:</span>
+            <strong>{{ . }}</strong>
+          </div>
+        {{ end }}
+        {{ with $imgMeta.shutter_speed }}
+          <div class="gallery-spec-item" title="Shutter Speed">
+            <span class="sr-only">Shutter Speed:</span>
+            <strong>{{ . }}</strong>
+          </div>
+        {{ end }}
+        {{ with $imgMeta.iso }}
+          <div class="gallery-spec-item" title="ISO Sensitivity">
+            <span class="sr-only">ISO:</span>
+            <strong>ISO {{ . }}</strong>
+          </div>
+        {{ end }}
+      </div>
+    {{ end }}
+  </figcaption>
+</figure>

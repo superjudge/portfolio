@@ -1,0 +1,78 @@
+{{ define "main" }}
+{{ partial "gallery/styles.html" . }}
+
+<div class="container">
+  <article class="portfolio-series">
+    {{/* Editorial Page Header & Breadcrumbs */}}
+    <header class="page-header portfolio-header">
+      <nav class="breadcrumbs" aria-label="Breadcrumb Navigation">
+        <a href="/">Home</a>
+        <span class="breadcrumbs-separator">/</span>
+        <a href="/portfolio/">Portfolio</a>
+        <span class="breadcrumbs-separator">/</span>
+        <span aria-current="location">{{ .Title }}</span>
+      </nav>
+
+      <div class="eyebrow">
+        {{ with .Params.location }}
+          <span>{{ . }}</span>
+        {{ else }}
+          <span>Series</span>
+        {{ end }}
+      </div>
+
+      <h1 class="page-title">{{ .Title }}</h1>
+
+      {{ with .Params.summary }}
+        <p class="page-summary lead">{{ . }}</p>
+      {{ end }}
+    </header>
+
+    {{/* Series Technical Specifications Card */}}
+    {{ partial "gallery/meta.html" . }}
+
+    {{/* Editorial Statement / Artist Essay */}}
+    {{ with .Content }}
+      <div class="series-statement container-prose prose" style="margin-top: var(--space-8); margin-bottom: var(--space-12);">
+        {{ . }}
+      </div>
+    {{ end }}
+
+    {{/* Main Photographic Plates Stream */}}
+    {{ partial "gallery/grid.html" . }}
+
+    {{/* Next / Previous Series Navigation */}}
+    {{ $prev := .PrevInSection }}
+    {{ $next := .NextInSection }}
+    {{ if or $prev $next }}
+      <nav class="post-nav" aria-label="Series Traversal Navigation">
+        {{ with $prev }}
+          <div class="post-nav-item post-nav-prev">
+            <span class="post-nav-label">← Previous Series</span>
+            <a href="{{ .RelPermalink }}" class="post-nav-title">{{ .Title }}</a>
+          </div>
+        {{ end }}
+
+        {{ with $next }}
+          <div class="post-nav-item post-nav-next">
+            <span class="post-nav-label">Next Series →</span>
+            <a href="{{ .RelPermalink }}" class="post-nav-title">{{ .Title }}</a>
+          </div>
+        {{ end }}
+      </nav>
+    {{ end }}
+  </article>
+
+  {{/* Progressive Enhancement Modal & Script */}}
+  {{ partial "gallery/modal.html" . }}
+  {{ $js := resources.Get "js/gallery.js" }}
+  {{ if $js }}
+    {{ if hugo.IsProduction }}
+      {{ $jsMin := $js | resources.Minify | resources.Fingerprint }}
+      <script defer src="{{ $jsMin.RelPermalink }}" integrity="{{ $jsMin.Data.Integrity }}"></script>
+    {{ else }}
+      <script defer src="{{ $js.RelPermalink }}"></script>
+    {{ end }}
+  {{ end }}
+</div>
+{{ end }}

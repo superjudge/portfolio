@@ -1,0 +1,112 @@
+{{/*
+  gallery/picture.html — Responsive Hugo Image Processing Partial
+  
+  Accepts a dict or context:
+    - page: Page context (bundle parent)
+    - file: Filename within bundle (e.g. "01-sea-wall.jpg")
+    - alt: Accessible description (mandatory WCAG)
+    - title: Optional title for fallback
+    - class: Optional CSS classes
+    - loading: "lazy" (default) or "eager"
+    - sizes: Custom CSS sizes descriptor
+    - thumbnail: Boolean flag for card thumbnails (default: false)
+*/}}
+
+{{ $page := .page }}
+{{ if not $page }}
+  {{ $page = . }}
+{{ end }}
+
+{{ $file := .file | default "" }}
+{{ $alt := .alt | default .title | default $page.Title }}
+{{ $class := .class | default "" }}
+{{ $loading := .loading | default "lazy" }}
+{{ $sizes := .sizes | default "(min-width: 1280px) 1200px, (min-width: 768px) 90vw, 100vw" }}
+{{ $thumbnail := .thumbnail | default false }}
+
+{{ $img := false }}
+{{ if $file }}
+  {{ $img = $page.Resources.GetMatch $file }}
+  {{ if not $img }}
+    {{ $img = $page.Resources.GetMatch (printf "*%s*" $file) }}
+  {{ end }}
+{{ end }}
+
+{{ if not $img }}
+  {{ $images := $page.Resources.ByType "image" }}
+  {{ if gt (len $images) 0 }}
+    {{ $img = index $images 0 }}
+  {{ end }}
+{{ end }}
+
+{{ if $img }}
+  {{ $w := $img.Width }}
+  {{ $h := $img.Height }}
+
+  {{ if $thumbnail }}
+    {{ $thumbWebp := $img.Fit "800x600 webp q85" }}
+    {{ $thumbJpg := $img.Fit "800x600 jpg q85" }}
+    <picture class="gallery-picture {{ $class }}">
+      <source type="image/webp" srcset="{{ $thumbWebp.RelPermalink }}">
+      <source type="image/jpeg" srcset="{{ $thumbJpg.RelPermalink }}">
+      <img 
+        src="{{ $thumbJpg.RelPermalink }}" 
+        width="{{ $thumbWebp.Width }}" 
+        height="{{ $thumbWebp.Height }}" 
+        alt="{{ $alt }}" 
+        loading="{{ $loading }}" 
+        decoding="async" 
+        class="gallery-img {{ $class }}" 
+        style="aspect-ratio: {{ $thumbWebp.Width }} / {{ $thumbWebp.Height }};"
+      >
+    </picture>
+  {{ else }}
+    {{/* Responsive variants: 640w, 1200w, 1920w capped at source image width */}}
+    {{ $wSmall := math.Min 640 $w }}
+    {{ $wMed := math.Min 1200 $w }}
+    {{ $wLarge := math.Min 1920 $w }}
+
+    {{ $smallWebp := $img.Resize (printf "%dx webp q85" $wSmall) }}
+    {{ $medWebp := $img.Resize (printf "%dx webp q85" $wMed) }}
+    {{ $largeWebp := $img.Resize (printf "%dx webp q85" $wLarge) }}
+
+    {{ $smallJpg := $img.Resize (printf "%dx jpg q85" $wSmall) }}
+    {{ $medJpg := $img.Resize (printf "%dx jpg q85" $wMed) }}
+    {{ $largeJpg := $img.Resize (printf "%dx jpg q85" $wLarge) }}
+
+    <picture class="gallery-picture {{ $class }}">
+      <source 
+        type="image/webp" 
+        srcset="{{ $smallWebp.RelPermalink }} {{ $smallWebp.Width }}w, {{ $medWebp.RelPermalink }} {{ $medWebp.Width }}w, {{ $largeWebp.RelPermalink }} {{ $largeWebp.Width }}w" 
+        sizes="{{ $sizes }}"
+      >
+      <source 
+        type="image/jpeg" 
+        srcset="{{ $smallJpg.RelPermalink }} {{ $smallJpg.Width }}w, {{ $medJpg.RelPermalink }} {{ $medJpg.Width }}w, {{ $largeJpg.RelPermalink }} {{ $largeJpg.Width }}w" 
+        sizes="{{ $sizes }}"
+      >
+      <img 
+        src="{{ $medJpg.RelPermalink }}" 
+        width="{{ $w }}" 
+        height="{{ $h }}" 
+        alt="{{ $alt }}" 
+        loading="{{ $loading }}" 
+        decoding="async" 
+        class="gallery-img {{ $class }}" 
+        style="aspect-ratio: {{ $w }} / {{ $h }};"
+      >
+    </picture>
+  {{ end }}
+{{ else }}
+  {{/* Fallback for leaf bundles without uploaded image files */}}
+  <div class="gallery-picture-placeholder {{ $class }}" style="aspect-ratio: 3 / 2;" role="img" aria-label="{{ $alt }}">
+    <svg class="gallery-placeholder-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+      <circle cx="12" cy="13" r="4"></circle>
+    </svg>
+    <div class="gallery-placeholder-title">{{ .title | default $page.Title }}</div>
+    {{ with $file }}
+      <div class="gallery-placeholder-file">{{ . }}</div>
+    {{ end }}
+  </div>
+{{ end }}

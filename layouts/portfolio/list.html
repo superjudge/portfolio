@@ -1,0 +1,88 @@
+{{ define "main" }}
+{{ partial "gallery/styles.html" . }}
+
+<div class="container">
+  <header class="page-header">
+    <nav class="breadcrumbs" aria-label="Breadcrumb Navigation">
+      <a href="/">Home</a>
+      <span class="breadcrumbs-separator">/</span>
+      <span aria-current="location">{{ .Title }}</span>
+    </nav>
+
+    <div class="eyebrow">Portfolio Index</div>
+    <h1 class="page-title">{{ .Title }}</h1>
+
+    {{ with .Params.description }}
+      <p class="page-summary lead">{{ . }}</p>
+    {{ else with .Params.summary }}
+      <p class="page-summary lead">{{ . }}</p>
+    {{ end }}
+  </header>
+
+  {{/* Fetch all portfolio leaf bundles sorted by weight and date */}}
+  {{ $allSeries := where site.RegularPages "Section" "portfolio" }}
+  {{ $sortedSeries := sort $allSeries ".Params.weight" "asc" }}
+
+  {{ if gt (len $sortedSeries) 0 }}
+    <section class="series-section" aria-label="Photographic Series">
+      <div class="series-grid">
+        {{ range $sortedSeries }}
+          {{ $imageCount := 0 }}
+          {{ with .Params.images }}
+            {{ $imageCount = len . }}
+          {{ else }}
+            {{ $imageCount = len (.Resources.ByType "image") }}
+          {{ end }}
+
+          <article class="series-card">
+            <a href="{{ .RelPermalink }}" class="series-card-link" aria-label="View series: {{ .Title }}">
+              <div class="series-card-media">
+                {{ $coverFile := .Params.hero_image | default "" }}
+                {{ partial "gallery/picture.html" (dict "page" . "file" $coverFile "alt" .Title "title" .Title "thumbnail" true "loading" "lazy") }}
+              </div>
+            </a>
+
+            <div class="series-card-content">
+              <div class="series-card-meta">
+                {{ with .Params.location }}
+                  <span>{{ . }}</span>
+                {{ end }}
+                {{ if and .Params.location .Date }}
+                  <span>·</span>
+                {{ end }}
+                {{ if .Date }}
+                  <time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006" }}</time>
+                {{ end }}
+                {{ if gt $imageCount 0 }}
+                  <span>·</span>
+                  <span>{{ $imageCount }} Plates</span>
+                {{ end }}
+              </div>
+
+              <h2 class="series-card-title">
+                <a href="{{ .RelPermalink }}">{{ .Title }}</a>
+              </h2>
+
+              {{ with .Params.summary }}
+                <p class="series-card-summary">{{ . }}</p>
+              {{ end }}
+
+              {{ with .Params.tags }}
+                <div class="tag-list">
+                  {{ range . }}
+                    <a href="/tags/{{ . | urlize }}/" class="tag-pill">{{ . }}</a>
+                  {{ end }}
+                </div>
+              {{ end }}
+            </div>
+          </article>
+        {{ end }}
+      </div>
+    </section>
+  {{ else }}
+    <div class="empty-state">
+      <p class="lead">No portfolio series published yet.</p>
+    </div>
+  {{ end }}
+</div>
+{{ end }}

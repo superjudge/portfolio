@@ -1,0 +1,53 @@
+{{/*
+  gallery/meta.html — Series Technical & Curatorial Metadata Grid
+  
+  Accepts Page context (.)
+*/}}
+
+{{ $imageCount := 0 }}
+{{ with .Params.images }}
+  {{ $imageCount = len . }}
+{{ else }}
+  {{ $imageCount = len (.Resources.ByType "image") }}
+{{ end }}
+
+<div class="meta-grid" aria-label="Series Specifications">
+  {{ with .Params.location }}
+    <div class="meta-item">
+      <span class="meta-label">Location</span>
+      <span class="meta-value">{{ . }}</span>
+    </div>
+  {{ end }}
+
+  {{ with .Params.camera }}
+    <div class="meta-item">
+      <span class="meta-label">Camera System</span>
+      <span class="meta-value">{{ . }}</span>
+    </div>
+  {{ end }}
+
+  {{ if .Date }}
+    <div class="meta-item">
+      <span class="meta-label">Completed</span>
+      <span class="meta-value">{{ .Date.Format "January 2006" }}</span>
+    </div>
+  {{ end }}
+
+  {{ if gt $imageCount 0 }}
+    <div class="meta-item">
+      <span class="meta-label">Plates</span>
+      <span class="meta-value">{{ $imageCount }} Photographs</span>
+    </div>
+  {{ end }}
+
+  {{ with .Params.tags }}
+    <div class="meta-item">
+      <span class="meta-label">Taxonomy</span>
+      <div class="tag-list" style="margin-top: var(--space-1);">
+        {{ range . }}
+          <a href="/tags/{{ . | urlize }}/" class="tag-pill">{{ . }}</a>
+        {{ end }}
+      </div>
+    </div>
+  {{ end }}
+</div>

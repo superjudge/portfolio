@@ -1,0 +1,28 @@
+{{/*
+  gallery/modal.html — Accessible Lightbox Modal Dialog (Progressive Enhancement)
+*/}}
+
+<dialog id="gallery-dialog" class="gallery-dialog" aria-label="Full Resolution Photographic Viewer" aria-modal="true">
+  <div class="gallery-dialog-wrapper">
+    <button type="button" class="gallery-dialog-close" id="gallery-dialog-close" aria-label="Close photo viewer">
+      <span aria-hidden="true">✕</span> Close
+    </button>
+
+    <div class="gallery-dialog-img-container" id="gallery-dialog-media" role="region" aria-label="Enlarged Photograph">
+      {{/* Injected dynamically by gallery.js when JS is enabled */}}
+    </div>
+
+    <div class="gallery-dialog-caption" id="gallery-dialog-caption" aria-live="polite">
+      {{/* Injected dynamically by gallery.js when JS is enabled */}}
+    </div>
+
+    <div class="gallery-dialog-nav">
+      <button type="button" class="gallery-dialog-btn" id="gallery-dialog-prev" aria-label="Previous photograph">
+        <span aria-hidden="true">‹</span>
+      </button>
+      <button type="button" class="gallery-dialog-btn" id="gallery-dialog-next" aria-label="Next photograph">
+        <span aria-hidden="true">›</span>
+      </button>
+    </div>
+  </div>
+</dialog>

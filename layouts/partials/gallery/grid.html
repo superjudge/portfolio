@@ -1,0 +1,31 @@
+{{/*
+  gallery/grid.html — Series Photographic Stream / Grid Partial
+  
+  Accepts Page context (.)
+*/}}
+
+{{ $page := . }}
+{{ $images := slice }}
+
+{{ with .Params.images }}
+  {{ $images = . }}
+{{ else }}
+  {{ range .Resources.ByType "image" }}
+    {{ $images = $images | append (dict "file" .Name "title" .Title "alt" .Title) }}
+  {{ end }}
+{{ end }}
+
+{{ $total := len $images }}
+
+{{ if gt $total 0 }}
+  <section class="gallery-stream" aria-label="Photographic Plates">
+    {{ range $idx, $img := $images }}
+      {{ $photoIndex := add $idx 1 }}
+      {{ partial "gallery/figure.html" (dict "page" $page "image" $img "index" $photoIndex "total" $total) }}
+    {{ end }}
+  </section>
+{{ else }}
+  <div class="gallery-empty">
+    <p class="lead text-center">Photographic plates for this series are being archived.</p>
+  </div>
+{{ end }}
