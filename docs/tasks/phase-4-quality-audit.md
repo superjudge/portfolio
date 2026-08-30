@@ -2,7 +2,7 @@
 
 - **Task ID**: TASK-006
 - **Assigned Agent**: `quality-auditor`
-- **Status**: **READY**
+- **Status**: **DONE** (Completed in `dc484da`)
 
 ---
 
@@ -59,29 +59,9 @@ Perform an end-to-end quality audit of the complete Hugo photography portfolio c
 
 ---
 
-## 6. Required Deliverable Format
+## 6. Delivery Summary & Output
 
-Deliver the comprehensive audit report at `docs/reviews/audit-report.md` using the canonical defect format:
-
-```md
-## [Severity] Short issue title
-
-- **Affected files**: `path/to/file`
-- **Owner**: `theme-engineer` | `gallery-engineer` | `information-architect`
-- **Finding**: What is wrong and why it matters.
-- **Recommendation**: Specific repair direction.
-- **Verification**: How to determine that the issue is resolved.
-```
-
-**Severity Definitions**:
-- `Blocker`: Breaks builds, content access, navigation, or critical accessibility.
-- `High`: Substantial usability, accessibility, performance, or architectural issue.
-- `Medium`: Clear defect or inconsistency that should be corrected before release.
-- `Low`: Polish or maintainability improvement.
-
----
-
-## 7. Dependencies & Handoff
-
-- **Predecessors**: TASK-003, TASK-004, TASK-005 (Complete).
-- **Handoff Target**: `site-manager` for defect aggregation and assignment in Phase 5 (Remediation & Final Release).
+- Audited and documented by `quality-auditor` in branch `perform_phase_four_audit` (`dc484da`).
+- Output: [docs/reviews/audit-report.md](file:///home/mjl/src/portfolio/docs/reviews/audit-report.md) and [docs/checklists/quality-checklist.md](file:///home/mjl/src/portfolio/docs/checklists/quality-checklist.md).
+- Verified and approved by `site-manager` on 2026-08-30.
+- Transitioned to Phase 5 for defect remediation batches.
