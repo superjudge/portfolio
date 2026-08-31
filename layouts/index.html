@@ -32,31 +32,10 @@
       <div class="series-grid">
         {{ range $featuredSeries }}
           <article class="series-card">
-            <a href="{{ .RelPermalink }}" class="series-card-link">
+            <a href="{{ .RelPermalink }}" class="series-card-link" aria-label="View series: {{ .Title }}">
               <div class="series-card-media">
-                {{ $cover := "" }}
-                {{ with .Params.hero_image }}
-                  {{ $cover = $.Resources.GetMatch . }}
-                {{ end }}
-                {{ if not $cover }}
-                  {{ $cover = index (.Resources.ByType "image") 0 }}
-                {{ end }}
-
-                {{ if $cover }}
-                  {{ $thumb := $cover.Fit "800x600 webp q85" }}
-                  <img 
-                    src="{{ $thumb.RelPermalink }}" 
-                    width="{{ $thumb.Width }}" 
-                    height="{{ $thumb.Height }}" 
-                    alt="{{ .Title }}" 
-                    class="series-card-img" 
-                    loading="lazy"
-                  >
-                {{ else }}
-                  <div class="series-card-placeholder">
-                    <span>{{ .Params.location | default .Title }}</span>
-                  </div>
-                {{ end }}
+                {{ $coverFile := .Params.hero_image | default "" }}
+                {{ partial "gallery/picture.html" (dict "page" . "file" $coverFile "alt" .Title "title" .Title "thumbnail" true "loading" "lazy") }}
               </div>
             </a>
 
