@@ -62,9 +62,9 @@
     </picture>
   {{ else }}
     {{/* Responsive variants: 640w, 1200w, 1920w capped at source image width */}}
-    {{ $wSmall := math.Min 640 $w }}
-    {{ $wMed := math.Min 1200 $w }}
-    {{ $wLarge := math.Min 1920 $w }}
+    {{ $wSmall := int (math.Min 640 (float $w)) }}
+    {{ $wMed := int (math.Min 1200 (float $w)) }}
+    {{ $wLarge := int (math.Min 1920 (float $w)) }}
 
     {{ $smallWebp := $img.Resize (printf "%dx webp q85" $wSmall) }}
     {{ $medWebp := $img.Resize (printf "%dx webp q85" $wMed) }}

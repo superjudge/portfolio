@@ -62,13 +62,17 @@ The `gallery/picture.html` partial accepts a dictionary context:
 When image assets are present, Hugo Pipes generates the following responsive variants:
 
 ```go
-{{ $smallWebp := $img.Resize "640x webp q85" }}
-{{ $medWebp := $img.Resize "1200x webp q85" }}
-{{ $largeWebp := $img.Resize "1920x webp q85" }}
+{{ $wSmall := int (math.Min 640 (float $w)) }}
+{{ $wMed := int (math.Min 1200 (float $w)) }}
+{{ $wLarge := int (math.Min 1920 (float $w)) }}
 
-{{ $smallJpg := $img.Resize "640x jpg q85" }}
-{{ $medJpg := $img.Resize "1200x jpg q85" }}
-{{ $largeJpg := $img.Resize "1920x jpg q85" }}
+{{ $smallWebp := $img.Resize (printf "%dx webp q85" $wSmall) }}
+{{ $medWebp := $img.Resize (printf "%dx webp q85" $wMed) }}
+{{ $largeWebp := $img.Resize (printf "%dx webp q85" $wLarge) }}
+
+{{ $smallJpg := $img.Resize (printf "%dx jpg q85" $wSmall) }}
+{{ $medJpg := $img.Resize (printf "%dx jpg q85" $wMed) }}
+{{ $largeJpg := $img.Resize (printf "%dx jpg q85" $wLarge) }}
 ```
 
 Output markup structure:
