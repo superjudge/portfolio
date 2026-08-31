@@ -15,4 +15,4 @@
 | **TASK-009** | Phase 6 | Content Authoring Guide: Journal & Portfolio Entries | `information-architect` | TASK-008 | **DONE** | `docs/architecture/authoring-guide.md`, `docs/reviews/authoring-guide-audit.md` (`f876a63`) |
 | **TASK-010** | Maintenance | Fix Float Type Cast in Image Resizing Partial (`picture.html`) | `gallery-engineer` | None | **DONE** | `layouts/partials/gallery/picture.html`, `docs/gallery/gallery-architecture.md` (`e336912`) |
 | **TASK-011** | Enhancement | Automated EXIF Image Metadata Extraction & Fallback Architecture | `gallery-engineer` | TASK-010 | **DONE** | `layouts/partials/gallery/exif.html`, `docs/gallery/exif-analysis.md` (`7e6d32d`) |
-| **TASK-012** | Maintenance | Fix EXIF Metadata Accessor & Resolution in `gallery/exif.html` | `gallery-engineer` | TASK-011 | **READY** | `docs/tasks/task-012-fix-exif-metadata-extraction.md`, `layouts/partials/gallery/exif.html` |
+| **TASK-012** | Maintenance | Fix EXIF Metadata Accessor & Resolution in `gallery/exif.html` | `gallery-engineer` | TASK-011 | **DONE** | `docs/tasks/task-012-fix-exif-metadata-extraction.md`, `layouts/partials/gallery/exif.html` |

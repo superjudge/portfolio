@@ -38,25 +38,41 @@ The repository's `hugo.toml` enables complete tag inclusion:
 
 ### 2.2. Modern Hugo Metadata API Contract
 
-Hugo v0.155.0+ introduced unified resource metadata under `$img.Meta`. To preserve forward compatibility across Hugo versions, the extraction layer probes `.Meta.Exif` first with a fallback to `.Exif`:
+Hugo v0.155.0+ introduced unified resource metadata under `$img.Meta`. In modern Hugo, `$img.Meta` provides:
+- **`$img.Meta.Date`**: Native Go `time.Time` object parsed from `DateTimeOriginal` / `CreateDate`.
+- **`$img.Meta.Lat` / `$img.Meta.Long`**: Geolocation coordinates (`float64`).
+- **`$img.Meta.Exif`**: Map of raw string and numeric EXIF tags (`meta.Tags`).
+- **`$img.Meta.IPTC` / `$img.Meta.XMP`**: Embedded IPTC and XMP metadata dictionaries.
+
+To ensure seamless forward and backward compatibility across Hugo versions with zero deprecation warnings, the extraction layer probes `$img.Meta` (Hugo v0.155+) with a graceful fallback to `$img.Exif` (legacy Hugo):
 
 ```go
-{{ $exif := false }}
+{{ $tags := dict }}
+{{ $exifDate := false }}
+{{ $hasExif := false }}
+
 {{ if $img }}
   {{ with $img.Meta }}
-    {{ $exif = .Exif }}
-  {{ else }}
-    {{ with $img.Exif }}
-      {{ $exif = . }}
+    {{ if or .Exif .Date }}
+      {{ $hasExif = true }}
+      {{ if .Date }}
+        {{ $exifDate = .Date }}
+      {{ end }}
+      {{ if .Exif }}
+        {{ $tags = .Exif }}
+      {{ end }}
+    {{ end }}
+  {{ else with $img.Exif }}
+    {{ $hasExif = true }}
+    {{ if .Date }}
+      {{ $exifDate = .Date }}
+    {{ end }}
+    {{ if .Tags }}
+      {{ $tags = .Tags }}
     {{ end }}
   {{ end }}
 {{ end }}
 ```
-
-When present, `$exif` exposes:
-- **`$exif.Date`**: Native Go `time.Time` object parsed from `DateTimeOriginal` / `CreateDate`.
-- **`$exif.Lat` / `$exif.Long`**: Geolocation coordinates (`float64`).
-- **`$exif.Tags`**: Map of raw string and numeric EXIF tags (`map[string]any`).
 
 ---
 
@@ -187,7 +203,7 @@ To ensure flexibility, editorial control, and graceful degradation, every photog
                           ▼
 ┌────────────────────────────────────────────────────────┐
 │  Tier 2: Automated Resource EXIF Extraction            │
-│  e.g. $img.Meta.Exif.Tags.Make / Model, ExposureTime   │
+│  e.g. $tags.Make / Model, $tags.ExposureTime           │
 └─────────────────────────┬──────────────────────────────┘
                           │ (if blank / no EXIF / no image)
                           ▼
@@ -330,7 +346,7 @@ The extraction and precedence resolution is encapsulated in `layouts/partials/ga
 | Scenario | System Behavior | Visual / User Impact |
 | :--- | :--- | :--- |
 | **No image file uploaded (Draft bundle)** | `gallery/picture.html` renders SVG placeholder. `gallery/exif.html` skips Tier 2 and uses Tier 3/4. | Clean placeholder card; no build errors. |
-| **Stripped EXIF (Web-optimized JPEG/WebP)** | `$img.Meta.Exif` evaluates to `nil`. Tier 3 series fallback supplies Camera & Year. | Exposure specs omitted; series info preserved. |
+| **Stripped EXIF (Web-optimized JPEG/WebP)** | `$img.Meta.Exif` evaluates to empty / `$img.Exif` is `nil`. Tier 3 series fallback supplies Camera & Year. | Exposure specs omitted; series info preserved. |
 | **Non-JPEG Formats (PNG / SVG)** | EXIF extraction cleanly skipped. | Correctly rendered without errors. |
 | **Long Exposures (> 1 sec)** | Decimal seconds formatted as `%ds` or `%.1fs` (e.g. `15s`, `2.5s`). | Accurate photographic specification. |
 | **Very High ISO (e.g. 6400+)** | Extracted and rendered as `ISO 6400`. | Monospace exposure badge. |

@@ -109,11 +109,11 @@ images:
 
 ### 4.1. Automated EXIF Extraction (`gallery/exif.html`)
 
-With the addition of `gallery/exif.html` (TASK-011), technical exposure details no longer require mandatory manual entry. The helper partial inspects `$img.Meta.Exif` (or `$img.Exif`) and extracts camera make/model, lens model, focal length, aperture, shutter speed, ISO sensitivity, and capture date automatically.
+With the addition of `gallery/exif.html` (TASK-011 / TASK-012), technical exposure details no longer require mandatory manual entry. The helper partial inspects `$img.Meta` (with fallback to `$img.Exif`) and extracts camera make/model, lens model, focal length, aperture, shutter speed, ISO sensitivity, and capture date automatically.
 
 ### 4.2. 4-Tier Precedence Hierarchy:
 1. **Explicit Per-Image Front Matter** (`images[i].camera`, `images[i].aperture`, etc.) — Highest precedence; acts as manual override.
-2. **Automated Resource EXIF Extraction** (`$img.Meta.Exif.Tags.*`) — Extracted directly from JPEG/TIFF image metadata.
+2. **Automated Resource EXIF Extraction** (`$tags.*`) — Extracted directly from JPEG/TIFF image metadata.
 3. **Series-Level Front Matter Fallback** (`.Params.camera`, `.Params.location`, series `.Date`) — Series defaults.
 4. **Graceful Omission** (`""`) — Clean omission from the DOM without layout distortion.
 

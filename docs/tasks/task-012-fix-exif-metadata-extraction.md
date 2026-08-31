@@ -2,7 +2,7 @@
 
 - **Task ID**: TASK-012
 - **Assigned Agent**: `gallery-engineer`
-- **Status**: **READY**
+- **Status**: **DONE**
 
 ---
 

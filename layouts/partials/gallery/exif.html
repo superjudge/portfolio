@@ -42,18 +42,33 @@
 {{ $exifTitle := "" }}
 {{ $exifCaption := "" }}
 
-{{ $exif := false }}
+{{ $tags := dict }}
+{{ $exifDate := false }}
+{{ $hasExif := false }}
+
 {{ if $img }}
-  {{ with $img.Meta.Exif }}
-    {{ $exif = . }}
+  {{ with $img.Meta }}
+    {{ if or .Exif .Date }}
+      {{ $hasExif = true }}
+      {{ if .Date }}
+        {{ $exifDate = .Date }}
+      {{ end }}
+      {{ if .Exif }}
+        {{ $tags = .Exif }}
+      {{ end }}
+    {{ end }}
   {{ else with $img.Exif }}
-    {{ $exif = . }}
+    {{ $hasExif = true }}
+    {{ if .Date }}
+      {{ $exifDate = .Date }}
+    {{ end }}
+    {{ if .Tags }}
+      {{ $tags = .Tags }}
+    {{ end }}
   {{ end }}
 {{ end }}
 
-{{ if $exif }}
-  {{ with $exif }}
-    {{ $tags := .Tags }}
+{{ if $hasExif }}
 
     {{/* 1. Camera Make & Model extraction and normalization */}}
     {{ $rawMake := index $tags "Make" | default "" }}
@@ -71,13 +86,24 @@
       {{ $cleanMake = "Nikon" }}
     {{ else if or (eq (upper $rawMake) "CANON") (eq (upper $rawMake) "CANON INC.") }}
       {{ $cleanMake = "Canon" }}
-    {{ else if eq (upper $rawMake) "HASSELBLAD" }}
+    {{ else if or (eq (upper $rawMake) "HASSELBLAD") (eq (upper $rawMake) "VICTOR HASSELBLAD AB") }}
       {{ $cleanMake = "Hasselblad" }}
+    {{ else if eq (upper $rawMake) "PANASONIC" }}
+      {{ $cleanMake = "Panasonic" }}
+    {{ else if or (eq (upper $rawMake) "OLYMPUS OPTICAL CO.,LTD") (eq (upper $rawMake) "OLYMPUS CORPORATION") (eq (upper $rawMake) "OLYMPUS") (eq (upper $rawMake) "OM DIGITAL SOLUTIONS") }}
+      {{ $cleanMake = "Olympus" }}
+    {{ else if or (eq (upper $rawMake) "RICOH IMAGING COMPANY, LTD.") (eq (upper $rawMake) "RICOH") (eq (upper $rawMake) "PENTAX") }}
+      {{ $cleanMake = "Ricoh" }}
     {{ end }}
 
     {{ if and $cleanMake $rawModel }}
       {{ if strings.Contains (lower $rawModel) (lower $cleanMake) }}
-        {{ $exifCamera = $rawModel }}
+        {{ if strings.HasPrefix (lower $rawModel) (lower $cleanMake) }}
+          {{ $rest := substr $rawModel (len $cleanMake) }}
+          {{ $exifCamera = printf "%s%s" $cleanMake $rest }}
+        {{ else }}
+          {{ $exifCamera = $rawModel }}
+        {{ end }}
       {{ else }}
         {{ $exifCamera = printf "%s %s" $cleanMake $rawModel }}
       {{ end }}
@@ -93,7 +119,7 @@
       {{ $exifLens = printf "%v" $rawLens }}
     {{ end }}
 
-    {{/* 3. Focal Length formatting (e.g. 23mm, 45mm, 18.5mm) */}}
+    {{/* 3. Focal Length formatting (e.g. 23mm, 45mm, 18.5mm, 80.0 -> 80mm) */}}
     {{ with index $tags "FocalLength" }}
       {{ $flStr := printf "%v" . }}
       {{ if strings.HasSuffix $flStr "mm" }}
@@ -110,7 +136,7 @@
       {{ end }}
     {{ end }}
 
-    {{/* 4. Aperture / F-Number formatting (e.g. f/2.8, f/8.0, f/11.0) */}}
+    {{/* 4. Aperture / F-Number formatting (e.g. f/2.8, f/5.6, f/8.0, f/11.0) */}}
     {{ with index $tags "FNumber" }}
       {{ $fStr := printf "%v" . }}
       {{ if strings.HasPrefix $fStr "f/" }}
@@ -123,7 +149,7 @@
       {{ end }}
     {{ end }}
 
-    {{/* 5. Shutter Speed / Exposure Time formatting (e.g. 1/125s, 1/250s, 2s, 15s) */}}
+    {{/* 5. Shutter Speed / Exposure Time formatting (e.g. 1/125s, 1/160s, 1/250s, 2s, 15s) */}}
     {{ with index $tags "ExposureTime" }}
       {{ $expStr := printf "%v" . }}
       {{ if strings.Contains $expStr "/" }}
@@ -159,14 +185,16 @@
       {{ else }}
         {{ $exifIso = printf "%v" $rawIso }}
       {{ end }}
+      {{ $exifIso = strings.TrimPrefix "ISO " (strings.TrimPrefix "iso " $exifIso) }}
     {{ end }}
 
     {{/* 7. Capture Date & Year extraction */}}
-    {{ if not .Date.IsZero }}
-      {{ $exifYear = .Date.Format "2006" }}
+    {{ if and $exifDate (not $exifDate.IsZero) }}
+      {{ $exifYear = $exifDate.Format "2006" }}
     {{ else }}
-      {{ with index $tags "DateTimeOriginal" }}
-        {{ $dtStr := printf "%v" . }}
+      {{ $dtRaw := index $tags "DateTimeOriginal" | default (index $tags "DateTime" | default (index $tags "CreateDate" | default "")) }}
+      {{ if $dtRaw }}
+        {{ $dtStr := printf "%v" $dtRaw }}
         {{ if ge (len $dtStr) 4 }}
           {{ $exifYear = substr $dtStr 0 4 }}
         {{ end }}
@@ -189,7 +217,6 @@
         {{ $exifCaption = printf "%v" . }}
       {{ end }}
     {{ end }}
-  {{ end }}
 {{ end }}
 
 {{/* Apply 4-Tier Precedence Hierarchy */}}
@@ -222,12 +249,18 @@
 {{ $shutterSpeed := $imgMeta.shutter_speed | default ($exifShutterSpeed | default ($page.Params.shutter_speed | default "")) }}
 
 {{/* ISO: 1. Front Matter -> 2. EXIF -> 3. Series ISO -> 4. Empty */}}
-{{ $iso := $imgMeta.iso | default ($exifIso | default ($page.Params.iso | default "")) }}
+{{ $rawIsoVal := $imgMeta.iso | default ($exifIso | default ($page.Params.iso | default "")) }}
+{{ $iso := "" }}
+{{ if $rawIsoVal }}
+  {{ $iso = strings.TrimSpace (strings.TrimPrefix "ISO" (strings.TrimPrefix "iso" (printf "%v" $rawIsoVal))) }}
+{{ end }}
 
 {{/* Year: 1. Front Matter -> 2. EXIF -> 3. Series Date -> 4. Empty */}}
 {{ $pageYear := "" }}
 {{ if and $page $page.Date }}
-  {{ $pageYear = $page.Date.Format "2006" }}
+  {{ if not $page.Date.IsZero }}
+    {{ $pageYear = $page.Date.Format "2006" }}
+  {{ end }}
 {{ end }}
 {{ $year := $imgMeta.year | default ($exifYear | default ($pageYear | default "")) }}
 
