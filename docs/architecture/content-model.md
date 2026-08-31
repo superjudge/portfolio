@@ -120,20 +120,27 @@ Structured as a **Leaf Bundle**. The directory contains `index.md` alongside ful
 
 #### Image Metadata Item Schema (`images[]`)
 
-| Item Field | Type | Required | Fallback | Description |
+| Item Field | Type | Required | Fallback / EXIF Extraction | Description |
 | :--- | :--- | :--- | :--- | :--- |
 | `file` | string | Yes | *None* | Filename matching asset inside the leaf bundle |
-| `title` | string | No | `file` name without extension | Editorial title of the photograph |
-| `alt` | string | Yes | `title` or Series description | Descriptive accessibility text (WCAG requirement) |
-| `caption` | string | No | `""` | Curatorial context or backstory |
+| `title` | string | No | EXIF `XPTitle` / `ImageDescription` / `"Photograph N"` | Editorial title of the photograph |
+| `alt` | string | Yes | `caption` / EXIF `ImageDescription` / `title` | Descriptive accessibility text (WCAG requirement) |
+| `caption` | string | No | EXIF `ImageDescription` / `UserComment` / `""` | Curatorial context or backstory |
 | `location` | string | No | Series `location` | Specific location of this frame |
-| `camera` | string | No | Series `camera` | Camera equipment |
-| `focal_length` | string | No | EXIF / `""` | Focal length (e.g. `45mm`) |
-| `aperture` | string | No | EXIF / `""` | Lens aperture (e.g. `f/8.0`) |
-| `shutter_speed`| string | No | EXIF / `""` | Exposure time (e.g. `1/15s`) |
-| `iso` | string | No | EXIF / `""` | ISO sensitivity (e.g. `100`) |
-| `year` | string | No | Series year | Year photograph was taken |
+| `camera` | string | No | EXIF `Make` + `Model` / Series `camera` | Camera equipment (auto-extracted from EXIF; override optional) |
+| `lens` | string | No | EXIF `LensModel` / Series `lens` | Lens system (auto-extracted from EXIF; override optional) |
+| `focal_length` | string | No | EXIF `FocalLength` (e.g. `45mm`) | Focal length (auto-extracted from EXIF; override optional) |
+| `aperture` | string | No | EXIF `FNumber` (e.g. `f/8.0`) | Lens aperture (auto-extracted from EXIF; override optional) |
+| `shutter_speed`| string | No | EXIF `ExposureTime` (e.g. `1/15s`) | Exposure time (auto-extracted from EXIF; override optional) |
+| `iso` | string | No | EXIF `ISOSpeedRatings` (e.g. `100`)| ISO sensitivity (auto-extracted from EXIF; override optional) |
+| `year` | string | No | EXIF `$exif.Date` / Series year | Year photograph was taken |
 | `featured` | boolean | No | `false` | Flag to highlight within series gallery |
+
+##### Automated EXIF 4-Tier Precedence Hierarchy:
+1. **Tier 1 (Highest)**: Explicit per-image front matter (`images[i].camera`, `images[i].aperture`, etc.)
+2. **Tier 2**: Automated resource EXIF metadata (`$img.Meta.Exif.Tags.*`)
+3. **Tier 3**: Series-level front matter fallback (`.Params.camera`, `.Params.location`, series `.Date`)
+4. **Tier 4 (Lowest)**: Safe default / omission (`""` or `"Photograph N"`)
 
 ```yaml
 ---
@@ -149,17 +156,12 @@ camera: "Hasselblad 907X 50C"
 tags: ["landscape", "winter", "archipelago", "monochrome"]
 draft: false
 images:
+  # Minimal authoring: camera, lens, focal length, aperture, shutter speed, ISO & year auto-extracted from EXIF
   - file: "01-sea-wall.jpg"
     title: "Sea Wall, February"
     alt: "A dark wooden breakwater surrounded by pale freezing seawater under overcast skies"
     caption: "Weathered timber barrier resisting winter drift ice along the outer skerries."
     location: "Sandhamn, Stockholm Archipelago"
-    camera: "Hasselblad 907X 50C"
-    focal_length: "45mm"
-    aperture: "f/8.0"
-    shutter_speed: "1/15s"
-    iso: "100"
-    year: "2026"
     featured: true
 ---
 ```
@@ -273,7 +275,9 @@ The `gallery-engineer` is responsible for `layouts/portfolio/`, image presentati
    - Always output native HTML `width` and `height` attributes computed from Hugo image resources (`$img.Width`, `$img.Height`) or set CSS `aspect-ratio: {{ $img.Width }} / {{ $img.Height }}`.
 3. **Alt Text Enforcement**:
    - Always supply `.alt` from the image item schema, with fallback to `.title` or `.Page.Title`. Never render blank or unhandled `alt=""` unless decorative.
-4. **Progressive Enhancement & HTMX Fallback**:
+4. **Automated EXIF Metadata Extraction & 4-Tier Fallback (`gallery/exif.html`)**:
+   - Extract photographic parameters (camera, lens, focal length, aperture, shutter speed, ISO, year) via `$img.Meta.Exif` while respecting the 4-tier precedence hierarchy (Per-Image Front Matter > EXIF Tags > Series Front Matter > Empty fallback).
+5. **Progressive Enhancement & HTMX Fallback**:
    - Grid items and image links must have standard `<a href="...">` targets.
    - When adding `hx-get="..."`, target a distinct partial or fragment endpoint while keeping the outer link fully operable without JavaScript.
 

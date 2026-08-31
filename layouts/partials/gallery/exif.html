@@ -1,0 +1,251 @@
+{{/*
+  gallery/exif.html — Automated EXIF Metadata Extraction & 4-Tier Fallback Resolver
+  
+  Accepts a dict:
+    - page: Parent page context
+    - image: Map/dict containing front matter image metadata (from images[] slice)
+    - resource: Optional Hugo image resource object ($img)
+    - index: 1-indexed photo position (default: 1)
+    - total: Total number of photos in series (default: 1)
+
+  Fallback Hierarchy (Highest to Lowest):
+    1. Explicit per-image front matter (image.camera, image.aperture, etc.)
+    2. Automated EXIF tag extraction ($img.Exif.Tags.*)
+    3. Series-level front matter fallback (.Params.camera, .Params.location, series .Date)
+    4. Graceful omission / empty fallback ("")
+*/}}
+
+{{ $page := .page }}
+{{ $imgMeta := .image | default dict }}
+{{ $img := .resource }}
+{{ $index := .index | default 1 }}
+{{ $total := .total | default 1 }}
+
+{{ $file := $imgMeta.file | default "" }}
+
+{{/* Try finding resource if not passed explicitly */}}
+{{ if and (not $img) $page $file }}
+  {{ $img = $page.Resources.GetMatch $file }}
+  {{ if not $img }}
+    {{ $img = $page.Resources.GetMatch (printf "*%s*" $file) }}
+  {{ end }}
+{{ end }}
+
+{{/* Initialize EXIF extracted variables */}}
+{{ $exifCamera := "" }}
+{{ $exifLens := "" }}
+{{ $exifFocalLength := "" }}
+{{ $exifAperture := "" }}
+{{ $exifShutterSpeed := "" }}
+{{ $exifIso := "" }}
+{{ $exifYear := "" }}
+{{ $exifTitle := "" }}
+{{ $exifCaption := "" }}
+
+{{ $exif := false }}
+{{ if $img }}
+  {{ with $img.Meta.Exif }}
+    {{ $exif = . }}
+  {{ else with $img.Exif }}
+    {{ $exif = . }}
+  {{ end }}
+{{ end }}
+
+{{ if $exif }}
+  {{ with $exif }}
+    {{ $tags := .Tags }}
+
+    {{/* 1. Camera Make & Model extraction and normalization */}}
+    {{ $rawMake := index $tags "Make" | default "" }}
+    {{ $rawModel := index $tags "Model" | default "" }}
+
+    {{/* Clean well-known vendor make strings */}}
+    {{ $cleanMake := $rawMake }}
+    {{ if eq (upper $rawMake) "FUJIFILM" }}
+      {{ $cleanMake = "Fujifilm" }}
+    {{ else if or (eq (upper $rawMake) "LEICA CAMERA AG") (eq (upper $rawMake) "LEICA") }}
+      {{ $cleanMake = "Leica" }}
+    {{ else if or (eq (upper $rawMake) "SONY") (eq (upper $rawMake) "SONY CORPORATION") }}
+      {{ $cleanMake = "Sony" }}
+    {{ else if or (eq (upper $rawMake) "NIKON CORPORATION") (eq (upper $rawMake) "NIKON") }}
+      {{ $cleanMake = "Nikon" }}
+    {{ else if or (eq (upper $rawMake) "CANON") (eq (upper $rawMake) "CANON INC.") }}
+      {{ $cleanMake = "Canon" }}
+    {{ else if eq (upper $rawMake) "HASSELBLAD" }}
+      {{ $cleanMake = "Hasselblad" }}
+    {{ end }}
+
+    {{ if and $cleanMake $rawModel }}
+      {{ if strings.Contains (lower $rawModel) (lower $cleanMake) }}
+        {{ $exifCamera = $rawModel }}
+      {{ else }}
+        {{ $exifCamera = printf "%s %s" $cleanMake $rawModel }}
+      {{ end }}
+    {{ else if $rawModel }}
+      {{ $exifCamera = $rawModel }}
+    {{ else if $cleanMake }}
+      {{ $exifCamera = $cleanMake }}
+    {{ end }}
+
+    {{/* 2. Lens Model extraction */}}
+    {{ $rawLens := index $tags "LensModel" | default (index $tags "Lens" | default "") }}
+    {{ if $rawLens }}
+      {{ $exifLens = printf "%v" $rawLens }}
+    {{ end }}
+
+    {{/* 3. Focal Length formatting (e.g. 23mm, 45mm, 18.5mm) */}}
+    {{ with index $tags "FocalLength" }}
+      {{ $flStr := printf "%v" . }}
+      {{ if strings.HasSuffix $flStr "mm" }}
+        {{ $exifFocalLength = $flStr }}
+      {{ else }}
+        {{ $flNum := float . }}
+        {{ if gt $flNum 0.0 }}
+          {{ if eq $flNum (float (int $flNum)) }}
+            {{ $exifFocalLength = printf "%dmm" (int $flNum) }}
+          {{ else }}
+            {{ $exifFocalLength = printf "%.1fmm" $flNum }}
+          {{ end }}
+        {{ end }}
+      {{ end }}
+    {{ end }}
+
+    {{/* 4. Aperture / F-Number formatting (e.g. f/2.8, f/8.0, f/11.0) */}}
+    {{ with index $tags "FNumber" }}
+      {{ $fStr := printf "%v" . }}
+      {{ if strings.HasPrefix $fStr "f/" }}
+        {{ $exifAperture = $fStr }}
+      {{ else }}
+        {{ $fNum := float . }}
+        {{ if gt $fNum 0.0 }}
+          {{ $exifAperture = printf "f/%.1f" $fNum }}
+        {{ end }}
+      {{ end }}
+    {{ end }}
+
+    {{/* 5. Shutter Speed / Exposure Time formatting (e.g. 1/125s, 1/250s, 2s, 15s) */}}
+    {{ with index $tags "ExposureTime" }}
+      {{ $expStr := printf "%v" . }}
+      {{ if strings.Contains $expStr "/" }}
+        {{ if strings.HasSuffix $expStr "s" }}
+          {{ $exifShutterSpeed = $expStr }}
+        {{ else }}
+          {{ $exifShutterSpeed = printf "%ss" $expStr }}
+        {{ end }}
+      {{ else }}
+        {{ $expNum := float . }}
+        {{ if gt $expNum 0.0 }}
+          {{ if lt $expNum 0.999 }}
+            {{ $denom := math.Round (div 1.0 $expNum) }}
+            {{ $exifShutterSpeed = printf "1/%ds" (int $denom) }}
+          {{ else }}
+            {{ if eq $expNum (float (int $expNum)) }}
+              {{ $exifShutterSpeed = printf "%ds" (int $expNum) }}
+            {{ else }}
+              {{ $exifShutterSpeed = printf "%.1fs" $expNum }}
+            {{ end }}
+          {{ end }}
+        {{ end }}
+      {{ end }}
+    {{ end }}
+
+    {{/* 6. ISO Sensitivity formatting */}}
+    {{ $rawIso := index $tags "ISOSpeedRatings" | default (index $tags "ISO" | default "") }}
+    {{ if $rawIso }}
+      {{ if reflect.IsSlice $rawIso }}
+        {{ if gt (len $rawIso) 0 }}
+          {{ $exifIso = printf "%v" (index $rawIso 0) }}
+        {{ end }}
+      {{ else }}
+        {{ $exifIso = printf "%v" $rawIso }}
+      {{ end }}
+    {{ end }}
+
+    {{/* 7. Capture Date & Year extraction */}}
+    {{ if not .Date.IsZero }}
+      {{ $exifYear = .Date.Format "2006" }}
+    {{ else }}
+      {{ with index $tags "DateTimeOriginal" }}
+        {{ $dtStr := printf "%v" . }}
+        {{ if ge (len $dtStr) 4 }}
+          {{ $exifYear = substr $dtStr 0 4 }}
+        {{ end }}
+      {{ end }}
+    {{ end }}
+
+    {{/* 8. Title & Caption embedded metadata */}}
+    {{ with index $tags "XPTitle" }}
+      {{ $exifTitle = printf "%v" . }}
+    {{ end }}
+    {{ with index $tags "ImageDescription" }}
+      {{ $descStr := printf "%v" . }}
+      {{ if and (not $exifTitle) (not (strings.Contains (lower $descStr) "default")) }}
+        {{ $exifTitle = $descStr }}
+      {{ end }}
+      {{ $exifCaption = $descStr }}
+    {{ end }}
+    {{ with index $tags "UserComment" }}
+      {{ if not $exifCaption }}
+        {{ $exifCaption = printf "%v" . }}
+      {{ end }}
+    {{ end }}
+  {{ end }}
+{{ end }}
+
+{{/* Apply 4-Tier Precedence Hierarchy */}}
+
+{{/* Title: 1. Front Matter -> 2. EXIF -> 3. Plate default */}}
+{{ $title := $imgMeta.title | default ($exifTitle | default (printf "Photograph %d" $index)) }}
+
+{{/* Caption: 1. Front Matter -> 2. EXIF -> 3. Empty */}}
+{{ $caption := $imgMeta.caption | default ($exifCaption | default "") }}
+
+{{/* Alt: 1. Front Matter alt -> 2. Front Matter caption -> 3. EXIF caption -> 4. Title -> 5. Page Title */}}
+{{ $alt := $imgMeta.alt | default ($imgMeta.caption | default ($caption | default ($title | default ($page.Title | default "Photograph")))) }}
+
+{{/* Location: 1. Front Matter -> 2. Series Location -> 3. Empty */}}
+{{ $location := $imgMeta.location | default ($page.Params.location | default "") }}
+
+{{/* Camera: 1. Front Matter -> 2. EXIF -> 3. Series Camera -> 4. Empty */}}
+{{ $camera := $imgMeta.camera | default ($exifCamera | default ($page.Params.camera | default "")) }}
+
+{{/* Lens: 1. Front Matter -> 2. EXIF -> 3. Series Lens -> 4. Empty */}}
+{{ $lens := $imgMeta.lens | default ($exifLens | default ($page.Params.lens | default "")) }}
+
+{{/* Focal Length: 1. Front Matter -> 2. EXIF -> 3. Series Focal Length -> 4. Empty */}}
+{{ $focalLength := $imgMeta.focal_length | default ($exifFocalLength | default ($page.Params.focal_length | default "")) }}
+
+{{/* Aperture: 1. Front Matter -> 2. EXIF -> 3. Series Aperture -> 4. Empty */}}
+{{ $aperture := $imgMeta.aperture | default ($exifAperture | default ($page.Params.aperture | default "")) }}
+
+{{/* Shutter Speed: 1. Front Matter -> 2. EXIF -> 3. Series Shutter Speed -> 4. Empty */}}
+{{ $shutterSpeed := $imgMeta.shutter_speed | default ($exifShutterSpeed | default ($page.Params.shutter_speed | default "")) }}
+
+{{/* ISO: 1. Front Matter -> 2. EXIF -> 3. Series ISO -> 4. Empty */}}
+{{ $iso := $imgMeta.iso | default ($exifIso | default ($page.Params.iso | default "")) }}
+
+{{/* Year: 1. Front Matter -> 2. EXIF -> 3. Series Date -> 4. Empty */}}
+{{ $pageYear := "" }}
+{{ if and $page $page.Date }}
+  {{ $pageYear = $page.Date.Format "2006" }}
+{{ end }}
+{{ $year := $imgMeta.year | default ($exifYear | default ($pageYear | default "")) }}
+
+{{/* Determine if technical specs exist */}}
+{{ $hasSpecs := or $camera $lens $focalLength $aperture $shutterSpeed $iso }}
+
+{{ return (dict
+  "file" $file
+  "title" $title
+  "alt" $alt
+  "caption" $caption
+  "location" $location
+  "camera" $camera
+  "lens" $lens
+  "focal_length" $focalLength
+  "aperture" $aperture
+  "shutter_speed" $shutterSpeed
+  "iso" $iso
+  "year" $year
+  "hasSpecs" $hasSpecs
+) }}

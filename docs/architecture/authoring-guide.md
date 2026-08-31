@@ -177,10 +177,24 @@ The `index.md` file defines both series-level metadata and an array of photograp
 | `featured` | boolean | No | `false` | When `true`, highlights the series prominently on the homepage and index. |
 | `weight` | integer | No | `100` | Sorting priority in portfolio lists (lower numbers like `10`, `20` appear first). |
 | `location` | string | No | `""` | Geographic territory / region where the series was shot. |
-| `camera` | string | No | `""` | Primary camera system used across the series. |
+| `camera` | string | No | `""` | Primary camera system used across the series (acts as fallback if image EXIF is absent). |
 | `tags` | list | No | `[]` | Taxonomy tags for categorization (e.g., `["landscape", "coastal", "monochrome"]`). |
 | `draft` | boolean | **Yes** | `true` | Draft status. Set to `false` to publish. |
 | `images` | list | **Yes** | `[]` | Ordered list of photographic plate items (see sub-schema below). |
+
+---
+
+#### Automated EXIF Extraction & 4-Tier Fallback Hierarchy
+
+The portfolio template engine automatically extracts photographic exposure parameters directly from embedded image EXIF metadata (`$img.Meta.Exif`). Every attribute resolves through a 4-tier hierarchy:
+
+1. **Tier 1 (Highest): Explicit Per-Image Front Matter** (`images[i].camera`, `images[i].aperture`, etc.) — Manual override.
+2. **Tier 2: Automated Resource EXIF Metadata** (`$img.Meta.Exif.Tags.*`) — Extracted camera make/model, lens, focal length, aperture, shutter speed, ISO, and capture year.
+3. **Tier 3: Series-Level Front Matter Fallback** (`.Params.camera`, `.Params.location`, series `.Date`) — Series defaults.
+4. **Tier 4 (Lowest): Safe Omission / Default** (`""` or `"Photograph N"`) — Clean omission from DOM.
+
+> [!TIP]
+> **Minimal Authoring**: You do **not** need to manually type camera, lens, aperture, shutter speed, or ISO. Simply list `- file: "01.jpg"`, and the build pipeline extracts and formats all technical specifications automatically! Manual entry is only required when overriding metadata (e.g. when shooting vintage uncoupled lenses).
 
 ---
 
@@ -188,19 +202,20 @@ The `index.md` file defines both series-level metadata and an array of photograp
 
 Each item in the `images` list corresponds to an individual photograph displayed in the series stream:
 
-| Plate Field | Type | Required | Fallback | Description & Guidelines |
+| Plate Field | Type | Required | Fallback / EXIF Mapping | Description & Guidelines |
 | :--- | :--- | :--- | :--- | :--- |
 | `file` | string | **Yes** | *None* | Filename of the image file located inside this leaf bundle directory (e.g., `"01-coastal-ice.jpg"`). |
-| `title` | string | No | File basename | Curatorial title of the specific photograph. |
-| `alt` | string | **Yes** | `title` or Series `summary` | **Mandatory Accessibility Text (WCAG 2.1 AA)**: Describe visual composition, light, and subjects for screen-reader users. |
-| `caption` | string | No | `""` | Curatorial note, context, or backstory displayed beneath the photograph. |
+| `title` | string | No | EXIF `XPTitle` / `ImageDescription` / `"Photograph N"` | Curatorial title of the specific photograph. |
+| `alt` | string | **Yes** | `caption` / EXIF `ImageDescription` / `title` | **Mandatory Accessibility Text (WCAG 2.1 AA)**: Describe visual composition, light, and subjects for screen-reader users. |
+| `caption` | string | No | EXIF `ImageDescription` / `UserComment` / `""` | Curatorial note, context, or backstory displayed beneath the photograph. |
 | `location` | string | No | Inherits Series `location` | Specific location of this frame if different from the series general location. |
-| `camera` | string | No | Inherits Series `camera` | Specific camera body used for this frame. |
-| `focal_length` | string | No | `""` | Lens focal length (e.g., `"45mm"`, `"90mm"`). |
-| `aperture` | string | No | `""` | Lens aperture setting (e.g., `"f/8.0"`, `"f/11.0"`). |
-| `shutter_speed`| string | No | `""` | Exposure duration (e.g., `"1/15s"`, `"1/4s"`, `"30s"`). |
-| `iso` | string | No | `""` | Sensor ISO sensitivity (e.g., `"100"`, `"400"`). |
-| `year` | string | No | Series year | Year of capture (e.g., `"2026"`). |
+| `camera` | string | No | EXIF `Make` + `Model` / Series `camera` | Specific camera body used (auto-extracted from EXIF; specify only to override). |
+| `lens` | string | No | EXIF `LensModel` / Series `lens` | Lens model name (auto-extracted from EXIF; specify only to override). |
+| `focal_length` | string | No | EXIF `FocalLength` (e.g. `45mm`) | Lens focal length (auto-extracted from EXIF; specify only to override). |
+| `aperture` | string | No | EXIF `FNumber` (e.g. `f/8.0`) | Lens aperture setting (auto-extracted from EXIF; specify only to override). |
+| `shutter_speed`| string | No | EXIF `ExposureTime` (e.g. `1/125s`, `2s`) | Exposure duration (auto-extracted from EXIF; specify only to override). |
+| `iso` | string | No | EXIF `ISOSpeedRatings` (e.g. `100`) | Sensor ISO sensitivity (auto-extracted from EXIF; specify only to override). |
+| `year` | string | No | EXIF `$exif.Date` / Series year | Year of capture (e.g. `"2026"`). |
 | `featured` | boolean | No | `false` | When `true`, marks this plate as a key highlight of the series. |
 
 ---
@@ -225,31 +240,31 @@ tags:
   - "ice"
 draft: false
 images:
+  # Example 1: Streamlined minimal plate (technical specs auto-extracted from EXIF)
   - file: "01-ice-shelf.jpg"
     title: "Tidal Ice Shelf, Dawn"
     alt: "Layered sheets of blue and white sea ice stacked against a rocky granite coastline under soft pink morning light"
     caption: "Pack ice accumulated over three nights of sub-zero coastal winds."
     location: "Höga Kusten, Sweden"
-    camera: "Hasselblad 907X 50C"
-    focal_length: "45mm"
-    aperture: "f/11.0"
-    shutter_speed: "1/8s"
-    iso: "100"
-    year: "2026"
     featured: true
 
+  # Example 2: Minimal plate with editorial alt text
   - file: "02-solitary-pine.jpg"
     title: "Solitary Scots Pine in Snowdrift"
     alt: "A lone wind-bent pine tree standing on a snow-covered coastal ridge against an overcast sky"
     caption: "Stunted coastal pine holding against northern gale winds."
     location: "Skagsudde"
-    camera: "Hasselblad 907X 50C"
-    focal_length: "90mm"
-    aperture: "f/8.0"
-    shutter_speed: "1/60s"
-    iso: "200"
-    year: "2026"
-    featured: false
+
+  # Example 3: Manual override plate (for vintage/manual lenses without EXIF contacts)
+  - file: "03-drift-ice.jpg"
+    title: "Drift Ice at Sunset"
+    alt: "Geometric slabs of sea ice catching orange reflections from the setting winter sun"
+    camera: "Leica M11-P"
+    lens: "Noctilux-M 50mm f/0.95 ASPH."
+    focal_length: "50mm"
+    aperture: "f/1.4"
+    shutter_speed: "1/250s"
+    iso: "64"
 ---
 
 Photographed over three weeks along the High Coast of Sweden, *Baltic Winter* explores the silent physical forces shaping the northern coastline during peak freeze.

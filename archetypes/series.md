@@ -11,16 +11,12 @@ camera: ""
 tags: []
 draft: true
 images:
+  # Minimal authoring: Camera make/model, lens, focal length, aperture, shutter speed,
+  # ISO sensitivity, and year are automatically extracted from image EXIF metadata.
+  # Explicitly specify fields only to provide editorial context or manual overrides.
   - file: "01.jpg"
     title: ""
     alt: ""
     caption: ""
-    location: ""
-    camera: ""
-    focal_length: ""
-    aperture: ""
-    shutter_speed: ""
-    iso: ""
-    year: "2026"
     featured: false
 ---

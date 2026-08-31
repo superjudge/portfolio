@@ -31,6 +31,7 @@ layouts/
     └── gallery/
         ├── picture.html            # Hugo responsive image pipeline (WebP/JPEG srcset)
         ├── figure.html             # Semantic photographic plate (h2) with caption & EXIF specs
+        ├── exif.html               # Automated EXIF extraction & 4-tier fallback resolver
         ├── grid.html               # Series plate stream iterator
         ├── meta.html               # Technical specifications & curatorial card
         └── modal.html              # Accessible HTML5 <dialog> lightbox container
@@ -86,7 +87,7 @@ Output markup structure:
 
 ---
 
-## 4. Front Matter Image Schema & Technical Metadata
+## 4. Front Matter Image Schema & EXIF Fallback Pipeline
 
 Photographic plates in `content/portfolio/<slug>/index.md` are defined within the `images[]` front matter array according to the information architecture contract:
 
@@ -106,9 +107,19 @@ images:
     featured: true
 ```
 
-### Metadata Rendering Breakdown:
+### 4.1. Automated EXIF Extraction (`gallery/exif.html`)
+
+With the addition of `gallery/exif.html` (TASK-011), technical exposure details no longer require mandatory manual entry. The helper partial inspects `$img.Meta.Exif` (or `$img.Exif`) and extracts camera make/model, lens model, focal length, aperture, shutter speed, ISO sensitivity, and capture date automatically.
+
+### 4.2. 4-Tier Precedence Hierarchy:
+1. **Explicit Per-Image Front Matter** (`images[i].camera`, `images[i].aperture`, etc.) — Highest precedence; acts as manual override.
+2. **Automated Resource EXIF Extraction** (`$img.Meta.Exif.Tags.*`) — Extracted directly from JPEG/TIFF image metadata.
+3. **Series-Level Front Matter Fallback** (`.Params.camera`, `.Params.location`, series `.Date`) — Series defaults.
+4. **Graceful Omission** (`""`) — Clean omission from the DOM without layout distortion.
+
+### 4.3. Metadata Rendering Breakdown:
 - **Editorial Caption**: `.gallery-caption-editorial` displays the photograph's title, descriptive caption, location, year, and plate index (`Plate 1 of 4`).
-- **Exposure Specs**: `.gallery-specs` renders camera body, focal length, aperture, shutter speed, and ISO sensitivity in a compact, monospace typographic badge.
+- **Exposure Specs**: `.gallery-specs` renders camera body, lens, focal length, aperture, shutter speed, and ISO sensitivity in a compact, monospace typographic badge.
 - **Deep Linking**: Direct anchor links (`#photo-1`, `#photo-2`) allow linking directly to individual plates.
 
 ---

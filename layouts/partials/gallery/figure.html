@@ -9,16 +9,26 @@
 */}}
 
 {{ $page := .page }}
-{{ $imgMeta := .image }}
-{{ $index := .index }}
+{{ $imgMeta := .image | default dict }}
+{{ $index := .index | default 1 }}
 {{ $total := .total | default 1 }}
 
-{{ $file := $imgMeta.file | default "" }}
-{{ $title := $imgMeta.title | default (printf "Photograph %d" $index) }}
-{{ $alt := $imgMeta.alt | default $title }}
-{{ $location := $imgMeta.location | default $page.Params.location }}
-{{ $camera := $imgMeta.camera | default $page.Params.camera }}
-{{ $year := $imgMeta.year | default ($page.Date.Format "2006") }}
+{{/* Resolve metadata through automated EXIF and 4-tier fallback */}}
+{{ $meta := partial "gallery/exif.html" (dict "page" $page "image" $imgMeta "index" $index "total" $total) }}
+
+{{ $file := $meta.file }}
+{{ $title := $meta.title }}
+{{ $alt := $meta.alt }}
+{{ $caption := $meta.caption }}
+{{ $location := $meta.location }}
+{{ $camera := $meta.camera }}
+{{ $lens := $meta.lens }}
+{{ $focalLength := $meta.focal_length }}
+{{ $aperture := $meta.aperture }}
+{{ $shutterSpeed := $meta.shutter_speed }}
+{{ $iso := $meta.iso }}
+{{ $year := $meta.year }}
+{{ $hasSpecs := $meta.hasSpecs }}
 {{ $loading := cond (le $index 2) "eager" "lazy" }}
 
 <figure class="gallery-figure" id="photo-{{ $index }}" data-photo-index="{{ $index }}">
@@ -34,7 +44,7 @@
         <a href="#photo-{{ $index }}">{{ $title }}</a>
       </h2>
 
-      {{ with $imgMeta.caption }}
+      {{ with $caption }}
         <p class="gallery-photo-desc">{{ . }}</p>
       {{ end }}
 
@@ -54,31 +64,36 @@
     </div>
 
     {{/* Technical Photographic Specs */}}
-    {{ $hasSpecs := or $imgMeta.focal_length $imgMeta.aperture $imgMeta.shutter_speed $imgMeta.iso $camera }}
     {{ if $hasSpecs }}
       <div class="gallery-specs" aria-label="Technical Exposure Details">
         {{ with $camera }}
           <div class="gallery-spec-camera">{{ . }}</div>
         {{ end }}
-        {{ with $imgMeta.focal_length }}
+        {{ with $lens }}
+          <div class="gallery-spec-item" title="Lens Model">
+            <span class="sr-only">Lens:</span>
+            <strong>{{ . }}</strong>
+          </div>
+        {{ end }}
+        {{ with $focalLength }}
           <div class="gallery-spec-item" title="Focal Length">
             <span class="sr-only">Focal Length:</span>
             <strong>{{ . }}</strong>
           </div>
         {{ end }}
-        {{ with $imgMeta.aperture }}
+        {{ with $aperture }}
           <div class="gallery-spec-item" title="Aperture">
             <span class="sr-only">Aperture:</span>
             <strong>{{ . }}</strong>
           </div>
         {{ end }}
-        {{ with $imgMeta.shutter_speed }}
+        {{ with $shutterSpeed }}
           <div class="gallery-spec-item" title="Shutter Speed">
             <span class="sr-only">Shutter Speed:</span>
             <strong>{{ . }}</strong>
           </div>
         {{ end }}
-        {{ with $imgMeta.iso }}
+        {{ with $iso }}
           <div class="gallery-spec-item" title="ISO Sensitivity">
             <span class="sr-only">ISO:</span>
             <strong>ISO {{ . }}</strong>
