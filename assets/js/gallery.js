@@ -37,7 +37,6 @@
       var titleEl = figure.querySelector('.gallery-photo-title');
       var descEl = figure.querySelector('.gallery-photo-desc');
       var metaEl = figure.querySelector('.gallery-photo-meta');
-      var specsEl = figure.querySelector('.gallery-specs');
 
       return {
         src: img ? img.currentSrc || img.src : '',
@@ -47,7 +46,6 @@
         title: titleEl ? titleEl.textContent.trim() : '',
         description: descEl ? descEl.textContent.trim() : '',
         meta: metaEl ? metaEl.textContent.trim() : '',
-        specs: specsEl ? specsEl.innerHTML : '',
         isPlaceholder: !img && !!placeholder
       };
     }
@@ -70,13 +68,13 @@
           '<img src="' + data.src + '" alt="' + data.alt + '" width="' + data.width + '" height="' + data.height + '" loading="eager" decoding="async">';
       }
 
-      // Render caption & technical exposure data
+      // Render caption & metadata
       var captionHTML = '';
       if (data.title) {
         captionHTML += '<div class="gallery-dialog-title">' + data.title + '</div>';
       }
       if (data.description) {
-        captionHTML += '<p class="gallery-photo-desc" style="color: #d4d4d8; margin-bottom: 0.5rem;">' + data.description + '</p>';
+        captionHTML += '<p class="gallery-photo-desc">' + data.description + '</p>';
       }
       if (data.meta) {
         captionHTML += '<div class="gallery-dialog-meta">' + data.meta + '</div>';

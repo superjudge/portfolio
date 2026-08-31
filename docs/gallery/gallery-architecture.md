@@ -30,12 +30,13 @@ layouts/
 └── partials/
     └── gallery/
         ├── picture.html            # Hugo responsive image pipeline (WebP/JPEG srcset)
-        ├── figure.html             # Semantic photographic plate with caption & EXIF specs
+        ├── figure.html             # Semantic photographic plate (h2) with caption & EXIF specs
         ├── grid.html               # Series plate stream iterator
         ├── meta.html               # Technical specifications & curatorial card
-        ├── modal.html              # Accessible HTML5 <dialog> lightbox container
-        └── styles.html             # Scoped gallery styles leveraging design tokens
+        └── modal.html              # Accessible HTML5 <dialog> lightbox container
 ```
+
+*Note: Gallery CSS styles are bundled sitewide into `assets/css/components.css` via Hugo Pipes in `layouts/partials/head.html`.*
 
 ---
 
