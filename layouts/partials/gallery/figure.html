@@ -1,5 +1,5 @@
 {{/*
-  gallery/figure.html — Semantic Photographic Plate Partial
+  gallery/figure.html — Semantic Photographic Thumbnail Card Partial
   
   Accepts a dict:
     - page: Parent page context
@@ -29,12 +29,62 @@
 {{ $iso := $meta.iso }}
 {{ $year := $meta.year }}
 {{ $hasSpecs := $meta.hasSpecs }}
-{{ $loading := cond (le $index 2) "eager" "lazy" }}
+{{ $loading := cond (le $index 4) "eager" "lazy" }}
 
-<figure class="gallery-figure" id="photo-{{ $index }}" data-photo-index="{{ $index }}">
+{{/* Find physical image resource for full-resolution lightbox reference */}}
+{{ $imgRes := false }}
+{{ if $file }}
+  {{ $imgRes = $page.Resources.GetMatch $file }}
+  {{ if not $imgRes }}
+    {{ $imgRes = $page.Resources.GetMatch (printf "*%s*" $file) }}
+  {{ end }}
+{{ end }}
+{{ if not $imgRes }}
+  {{ $images := $page.Resources.ByType "image" }}
+  {{ if gt (len $images) 0 }}
+    {{ $imgRes = index $images 0 }}
+  {{ end }}
+{{ end }}
+
+{{ $fullSrc := "" }}
+{{ $fullWidth := 1200 }}
+{{ $fullHeight := 800 }}
+{{ if $imgRes }}
+  {{ $fullSrc = $imgRes.RelPermalink }}
+  {{ $fullWidth = $imgRes.Width }}
+  {{ $fullHeight = $imgRes.Height }}
+  {{ if gt $imgRes.Width 1920 }}
+    {{ $modalJpg := $imgRes.Resize "1920x jpg q88" }}
+    {{ $fullSrc = $modalJpg.RelPermalink }}
+    {{ $fullWidth = $modalJpg.Width }}
+    {{ $fullHeight = $modalJpg.Height }}
+  {{ end }}
+{{ end }}
+
+<figure class="gallery-card gallery-figure" 
+        id="photo-{{ $index }}" 
+        data-photo-index="{{ $index }}"
+        data-camera="{{ $camera }}"
+        data-lens="{{ $lens }}"
+        data-focal-length="{{ $focalLength }}"
+        data-aperture="{{ $aperture }}"
+        data-shutter-speed="{{ $shutterSpeed }}"
+        data-iso="{{ $iso }}">
   <div class="gallery-media-wrapper">
-    <a href="#photo-{{ $index }}" class="gallery-media-link" data-gallery-item aria-label="View photograph {{ $index }}: {{ $title }}">
-      {{ partial "gallery/picture.html" (dict "page" $page "file" $file "alt" $alt "title" $title "class" "gallery-img-plate" "loading" $loading) }}
+    <a href="#photo-{{ $index }}" 
+       class="gallery-media-link" 
+       data-gallery-item 
+       data-full-src="{{ $fullSrc }}"
+       data-full-width="{{ $fullWidth }}"
+       data-full-height="{{ $fullHeight }}"
+       data-camera="{{ $camera }}"
+       data-lens="{{ $lens }}"
+       data-focal-length="{{ $focalLength }}"
+       data-aperture="{{ $aperture }}"
+       data-shutter-speed="{{ $shutterSpeed }}"
+       data-iso="{{ $iso }}"
+       aria-label="View photograph {{ $index }}: {{ $title }}">
+      {{ partial "gallery/picture.html" (dict "page" $page "file" $file "alt" $alt "title" $title "class" "gallery-img-thumb" "sizes" "(min-width: 1440px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" "loading" $loading) }}
     </a>
   </div>
 
@@ -44,23 +94,23 @@
         <a href="#photo-{{ $index }}">{{ $title }}</a>
       </h2>
 
-      {{ with $caption }}
-        <p class="gallery-photo-desc">{{ . }}</p>
-      {{ end }}
-
       <div class="gallery-photo-meta">
         <span>Plate {{ $index }} of {{ $total }}</span>
         {{ with $location }}
-          <span>·</span>
+          <span aria-hidden="true">·</span>
           <span>{{ . }}</span>
         {{ end }}
         {{ with $year }}
-          <span>·</span>
+          <span aria-hidden="true">·</span>
           <span>{{ . }}</span>
         {{ end }}
-        <span>·</span>
+        <span aria-hidden="true">·</span>
         <a href="#photo-{{ $index }}" class="gallery-anchor-link" title="Direct anchor link to photograph {{ $index }}">#photo-{{ $index }}</a>
       </div>
+
+      {{ with $caption }}
+        <p class="gallery-photo-desc">{{ . }}</p>
+      {{ end }}
     </div>
 
     {{/* Technical Photographic Specs */}}

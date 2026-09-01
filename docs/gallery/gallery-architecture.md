@@ -1,6 +1,6 @@
 # Gallery & Portfolio Architecture Specification
 
-- **Task**: TASK-005 (Phase 3B)
+- **Task**: TASK-015 (Responsive Series Thumbnail Grid & Carousel Modal)
 - **Author**: `gallery-engineer`
 - **Status**: COMPLETE
 - **Target Audience**: `site-manager`, `theme-engineer`, `information-architect`, `quality-auditor`
@@ -12,11 +12,11 @@
 The gallery architecture follows the foundational principle of **Static-First Primacy**. Every portfolio index, series collection, photographic plate, caption, technical exposure metadata item, and sequential navigation flow is rendered as pure, static HTML5.
 
 ### Core Architectural Decisions:
-1. **Hugo Leaf Page Bundle Model**: Series are authored in `content/portfolio/<slug>/index.md`. Photographic assets reside alongside the markdown file as page resources, enabling native Hugo image transformations (`.Resize`, `.Fit`, WebP transcoding).
-2. **Zero Cumulative Layout Shift (CLS)**: Every image element renders explicit HTML `width` and `height` attributes matching its aspect ratio, reinforced with CSS `style="aspect-ratio: ...;"`. Browsers reserve the exact visual slot prior to image downloading.
-3. **Graceful Asset Fallback**: When Leaf Bundles are drafted before physical image files are uploaded, `gallery/picture.html` provides a clean, Nordic-styled architectural SVG placeholder preserving full aspect ratios and accessible labels without breaking the build.
-4. **Accessible Photographic Plates**: Each photograph is encapsulated in a semantic `<figure>` with `<figcaption>`, permanent in-page anchor IDs (`#photo-1`, `#photo-2`), and technical EXIF specifications (camera, focal length, aperture, shutter speed, ISO).
-5. **Unobtrusive Progressive Enhancement**: An ultra-lightweight vanilla JavaScript module (`assets/js/gallery.js`, < 3KB) enhances the experience with native `<dialog>` full-resolution viewing, keyboard navigation (`ArrowLeft`, `ArrowRight`, `Escape`), and focus restoration. Without JavaScript, every link behaves as a standard static hyperlink with zero broken functionality.
+1. **Responsive Multi-Column Thumbnail Grid**: Series landing pages render responsive thumbnail cards adapting dynamically across viewports (4 columns on widescreen $\ge 1440\text{px}$, 3 columns on desktop $1024-1439\text{px}$, 2 columns on tablet $640-1023\text{px}$, and 1 column on mobile $< 640\text{px}$).
+2. **Hugo Leaf Page Bundle Model**: Series are authored in `content/portfolio/<slug>/index.md`. Photographic assets reside alongside the markdown file as page resources, enabling native Hugo image transformations (`.Resize`, `.Fit`, WebP transcoding).
+3. **Zero Cumulative Layout Shift (CLS)**: Every thumbnail card container enforces a reserved `3:2` aspect-ratio slot (`.gallery-media-wrapper`), reinforced with explicit HTML `width` and `height` attributes on `<img>` and responsive `sizes` descriptors.
+4. **Accessible Photographic Cards**: Each photograph in the grid is encapsulated in a semantic `<figure>` with `<figcaption>`, permanent in-page anchor IDs (`#photo-1`, `#photo-2`), and complete technical EXIF exposure specifications embedded in data attributes and DOM nodes.
+5. **Progressive Enhancement Lightbox Carousel**: An ultra-lightweight vanilla JavaScript module (`assets/js/gallery.js`, < 3.5KB) connects grid thumbnail clicks directly to the native HTML5 `<dialog>` lightbox viewer, presenting full-resolution photographic assets with rich EXIF metadata badges (Camera, Lens, Focal Length, Aperture, Shutter Speed, ISO) and circular keyboard navigation (`ArrowLeft`, `ArrowRight`, `Escape`). Without JavaScript, every link degrades gracefully to in-page anchors.
 
 ---
 
@@ -30,9 +30,9 @@ layouts/
 └── partials/
     └── gallery/
         ├── picture.html            # Hugo responsive image pipeline (WebP/JPEG srcset)
-        ├── figure.html             # Semantic photographic plate (h2) with caption & EXIF specs
+        ├── figure.html             # Semantic photographic thumbnail card with caption & EXIF bindings
         ├── exif.html               # Automated EXIF extraction & 4-tier fallback resolver
-        ├── grid.html               # Series plate stream iterator
+        ├── grid.html               # Multi-column series thumbnail grid container
         ├── meta.html               # Technical specifications & curatorial card
         └── modal.html              # Accessible HTML5 <dialog> lightbox container
 ```
@@ -41,49 +41,34 @@ layouts/
 
 ---
 
-## 3. Image Processing Pipeline (`gallery/picture.html`)
+## 3. Responsive Grid & Image Processing Pipeline
 
-### 3.1. Parameter Contract
+### 3.1. Grid Breakpoint Matrix
 
-The `gallery/picture.html` partial accepts a dictionary context:
+The grid layout in `assets/css/components.css` employs CSS Grid with four explicit responsive breakpoints:
 
-| Parameter | Type | Default | Description |
+| Viewport Range | Columns | Gap | Target Device |
 | :--- | :--- | :--- | :--- |
-| `page` | Page Context | `.` | The parent page bundle containing image resources |
-| `file` | string | `""` | Filename of the target image inside the bundle |
-| `alt` | string | Page Title | Accessible alternative text (WCAG AA requirement) |
-| `title` | string | `""` | Fallback title for image |
-| `class` | string | `""` | Additional CSS classes for styling |
-| `loading` | string | `"lazy"` | Native loading behavior (`"lazy"` or `"eager"`) |
-| `sizes` | string | `(min-width: 1280px)...` | Responsive viewport sizing descriptor |
-| `thumbnail` | boolean | `false` | When true, renders a 800x600 thumbnail variant for index cards |
+| $\ge 1440\text{px}$ | 4 | `var(--space-8)` (32px) | Large Displays / Widescreen Monitors |
+| $1024\text{px} - 1439\text{px}$ | 3 | `var(--space-6)` (24px) | Standard Desktop / Laptops |
+| $640\text{px} - 1023\text{px}$ | 2 | `var(--space-6)` (24px) | Tablets / Small Laptops |
+| $< 640\text{px}$ | 1 | `var(--space-6)` (24px) | Mobile Handsets |
 
-### 3.2. Responsive Transformation Matrix
+### 3.2. Responsive Viewport Sizing Descriptor
 
-When image assets are present, Hugo Pipes generates the following responsive variants:
+Thumbnail images in `gallery/figure.html` invoke `gallery/picture.html` with calibrated `sizes` to ensure minimal bandwidth and optimal resolution:
 
 ```go
-{{ $wSmall := int (math.Min 640 (float $w)) }}
-{{ $wMed := int (math.Min 1200 (float $w)) }}
-{{ $wLarge := int (math.Min 1920 (float $w)) }}
-
-{{ $smallWebp := $img.Resize (printf "%dx webp q85" $wSmall) }}
-{{ $medWebp := $img.Resize (printf "%dx webp q85" $wMed) }}
-{{ $largeWebp := $img.Resize (printf "%dx webp q85" $wLarge) }}
-
-{{ $smallJpg := $img.Resize (printf "%dx jpg q85" $wSmall) }}
-{{ $medJpg := $img.Resize (printf "%dx jpg q85" $wMed) }}
-{{ $largeJpg := $img.Resize (printf "%dx jpg q85" $wLarge) }}
+sizes="(min-width: 1440px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
 ```
 
-Output markup structure:
-```html
-<picture class="gallery-picture">
-  <source type="image/webp" srcset="/...640w.webp 640w, /...1200w.webp 1200w, /...1920w.webp 1920w" sizes="(min-width: 1280px) 1200px, 100vw">
-  <source type="image/jpeg" srcset="/...640w.jpg 640w, /...1200w.jpg 1200w, /...1920w.jpg 1920w" sizes="(min-width: 1280px) 1200px, 100vw">
-  <img src="/...1200w.jpg" width="1200" height="800" alt="Descriptive alt text" loading="lazy" decoding="async" class="gallery-img" style="aspect-ratio: 1200 / 800;">
-</picture>
-```
+### 3.3. Thumbnail Card Architecture
+
+Each grid card (`.gallery-card.gallery-figure`) contains:
+1. **Media Container (`.gallery-media-wrapper`)**: Reserved `3:2` aspect ratio container with subtle Nordic background and overflow clipping.
+2. **Interactive Zoom Anchor (`.gallery-media-link`)**: Zoom-in cursor with subtle image scale transition (`scale(1.03)`) and accessible `aria-label`.
+3. **Editorial Caption (`.gallery-caption`)**: Title, plate index (`Plate N of Total`), location, year, and direct anchor link (`#photo-N`).
+4. **Data Bindings**: `data-full-src`, `data-full-width`, `data-full-height`, and technical exposure attributes (`data-camera`, `data-lens`, `data-focal-length`, `data-aperture`, `data-shutter-speed`, `data-iso`).
 
 ---
 
@@ -109,43 +94,39 @@ images:
 
 ### 4.1. Automated EXIF Extraction (`gallery/exif.html`)
 
-With the addition of `gallery/exif.html` (TASK-011 / TASK-012), technical exposure details no longer require mandatory manual entry. The helper partial inspects `$img.Meta` (with fallback to `$img.Exif`) and extracts camera make/model, lens model, focal length, aperture, shutter speed, ISO sensitivity, and capture date automatically.
+With `gallery/exif.html`, technical exposure details are extracted automatically from image metadata when available. The helper partial inspects `$img.Meta` and `$img.Exif` and standardizes camera make/model, lens model, focal length, aperture, shutter speed, ISO sensitivity, and capture date.
 
 ### 4.2. 4-Tier Precedence Hierarchy:
-1. **Explicit Per-Image Front Matter** (`images[i].camera`, `images[i].aperture`, etc.) — Highest precedence; acts as manual override.
-2. **Automated Resource EXIF Extraction** (`$tags.*`) — Extracted directly from JPEG/TIFF image metadata.
+1. **Explicit Per-Image Front Matter** (`images[i].camera`, `images[i].aperture`, etc.) — Highest precedence override.
+2. **Automated Resource EXIF Extraction** (`$tags.*`) — Extracted directly from image metadata.
 3. **Series-Level Front Matter Fallback** (`.Params.camera`, `.Params.location`, series `.Date`) — Series defaults.
-4. **Graceful Omission** (`""`) — Clean omission from the DOM without layout distortion.
-
-### 4.3. Metadata Rendering Breakdown:
-- **Editorial Caption**: `.gallery-caption-editorial` displays the photograph's title, descriptive caption, location, year, and plate index (`Plate 1 of 4`).
-- **Exposure Specs**: `.gallery-specs` renders camera body, lens, focal length, aperture, shutter speed, and ISO sensitivity in a compact, monospace typographic badge.
-- **Deep Linking**: Direct anchor links (`#photo-1`, `#photo-2`) allow linking directly to individual plates.
+4. **Graceful Omission** (`""`) — Clean omission without DOM distortions.
 
 ---
 
 ## 5. Progressive Enhancement & JavaScript Architecture
 
-### 5.1. Vanilla Module (`assets/js/gallery.js`)
-- **Zero Dependencies**: Pure standard ES5/ES6 JavaScript.
-- **HTML5 `<dialog>` Standard**: Utilizes native browser modal dialogs with native backdrop blurring and focus trapping.
-- **Viewport Centering**: `.gallery-dialog` is explicitly positioned with `position: fixed; inset: 0; margin: auto;` and `display: flex; align-items: center; justify-content: center;` in `assets/css/components.css` to ensure exact viewport centering on all desktop and mobile viewports.
-- **Keyboard Navigation**:
-  - `ArrowRight`: Navigate to the next photograph.
-  - `ArrowLeft`: Navigate to the previous photograph.
-  - `Escape`: Closes the modal and restores focus to the triggering plate link.
-- **State Synchronization**: Updates the URL hash via `history.replaceState` without triggering page scrolls or reloads.
+### 5.1. Vanilla Lightbox Module (`assets/js/gallery.js`)
+- **Zero Dependencies**: Pure standard ES5/ES6 JavaScript (< 3.5KB).
+- **HTML5 `<dialog>` Standard**: Native modal dialogs with backdrop blurring (`rgba(12, 13, 15, 0.88)`), inert background, and focus trapping.
+- **Full-Resolution Rendering**: Modal loads high-resolution photo asset (`data-full-src`) with `eager` loading and async decoding.
+- **EXIF Exposure Display**: Formats and renders camera body, lens, focal length, aperture, shutter speed, and ISO badges directly in `.gallery-dialog-specs`.
+- **Keyboard & Touch Navigation**:
+  - `ArrowRight`: Navigate to next photograph in circular sequence.
+  - `ArrowLeft`: Navigate to previous photograph in circular sequence.
+  - `Escape`: Close modal and restore focus to triggering thumbnail.
+- **State Synchronization**: Updates URL hash via `history.replaceState` without triggering page scrolls or reloads.
 
 ### 5.2. Static Fallback Verification
-If JavaScript is disabled or fails to load:
+If JavaScript is disabled:
 1. Every photograph link (`.gallery-media-link`) is a valid HTML anchor pointing to `#photo-N`.
-2. Standard browser anchor jumping navigates cleanly down the page.
-3. All captions, exposure data, and series navigation are 100% visible in the primary DOM.
+2. All captions, plate indices, and series metadata are 100% visible in the primary DOM.
+3. The thumbnail grid retains full responsive layout and visual fidelity.
 
 ---
 
 ## 6. Verification & Quality Handoff
 
 - **Hugo Build**: Verified with `hugo --gc --minify` with zero warnings and zero errors.
-- **Boundary Compliance**: Confined strictly to `layouts/portfolio/**`, `layouts/partials/gallery/**`, `assets/js/**`, and `docs/gallery/**`.
-- **Handoff to `quality-auditor` (Phase 4)**: Ready for accessibility (WCAG AA), contrast, keyboard focus, and Cumulative Layout Shift audit.
+- **Boundary Compliance**: Strictly confined to `layouts/partials/gallery/**`, `assets/css/components.css`, `assets/js/**`, and `docs/gallery/**`.
+- **Handoff to `site-manager` / `quality-auditor`**: Ready for verification across viewports and accessibility auditing.
