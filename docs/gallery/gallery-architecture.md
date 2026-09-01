@@ -129,6 +129,7 @@ With the addition of `gallery/exif.html` (TASK-011 / TASK-012), technical exposu
 ### 5.1. Vanilla Module (`assets/js/gallery.js`)
 - **Zero Dependencies**: Pure standard ES5/ES6 JavaScript.
 - **HTML5 `<dialog>` Standard**: Utilizes native browser modal dialogs with native backdrop blurring and focus trapping.
+- **Viewport Centering**: `.gallery-dialog` is explicitly positioned with `position: fixed; inset: 0; margin: auto;` and `display: flex; align-items: center; justify-content: center;` in `assets/css/components.css` to ensure exact viewport centering on all desktop and mobile viewports.
 - **Keyboard Navigation**:
   - `ArrowRight`: Navigate to the next photograph.
   - `ArrowLeft`: Navigate to the previous photograph.

@@ -1,6 +1,6 @@
 # Comprehensive Quality & Verification Checklist
 
-- **Task ID**: TASK-006 / TASK-013
+- **Task ID**: TASK-006 / TASK-013 / TASK-014
 - **Auditor**: `quality-auditor`
 - **Date**: 2026-09-01
 - **Status**: AUDIT COMPLETE — ALL RELEASE GATES PASSED (100% COMPLIANCE)
@@ -21,6 +21,7 @@
 | **A11Y-08** | Alt text coverage for photographic assets | WCAG 1.1.1 (A) | **PASS** | 100% descriptive alt text defined in front matter schemas, EXIF metadata, and placeholders. |
 | **A11Y-09** | ARIA attributes & labels | WCAG 4.1.2 (A) | **PASS** | Nav menus have `aria-label`, dialog has `aria-label` & `aria-modal="true"`. |
 | **A11Y-10** | Keyboard trap management & focus restore | WCAG 2.1.2 (A) | **PASS** | Native HTML5 `<dialog>` modal traps focus; returns focus to trigger on close. |
+| **A11Y-11** | Lightbox modal viewport centering & reflow | WCAG 1.4.10 (AA) | **PASS** | Centered horizontally & vertically via `position: fixed; inset: 0; margin: auto;` and flexbox alignment (TASK-014). |
 
 ---
 

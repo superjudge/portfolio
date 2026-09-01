@@ -640,12 +640,21 @@
    ========================================================================== */
 
 .gallery-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
   border: none;
   padding: 0;
   background: transparent;
   max-width: 95vw;
   max-height: 95vh;
   overflow: hidden;
+}
+
+.gallery-dialog[open] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .gallery-dialog::backdrop {
