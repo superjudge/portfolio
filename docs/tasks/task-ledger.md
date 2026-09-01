@@ -16,4 +16,4 @@
 | **TASK-010** | Maintenance | Fix Float Type Cast in Image Resizing Partial (`picture.html`) | `gallery-engineer` | None | **DONE** | `layouts/partials/gallery/picture.html`, `docs/gallery/gallery-architecture.md` (`e336912`) |
 | **TASK-011** | Enhancement | Automated EXIF Image Metadata Extraction & Fallback Architecture | `gallery-engineer` | TASK-010 | **DONE** | `layouts/partials/gallery/exif.html`, `docs/gallery/exif-analysis.md` (`7e6d32d`) |
 | **TASK-012** | Maintenance | Fix EXIF Metadata Accessor & Resolution in `gallery/exif.html` | `gallery-engineer` | TASK-011 | **DONE** | `layouts/partials/gallery/exif.html`, `docs/reviews/exif-fix-audit-report.md` (`3826196`) |
-| **TASK-013** | Redesign | Unify Color Scheme into Single Theme from `docs/theme/colors.md` | `theme-engineer` | TASK-012 | **READY** | `docs/tasks/task-013-unify-single-theme-color-palette.md`, `assets/css/tokens.css` |
+| **TASK-013** | Redesign | Unify Color Scheme into Single Theme from `docs/theme/colors.md` | `theme-engineer` | TASK-012 | **DISPATCHED** | `docs/tasks/task-013-unify-single-theme-color-palette.md`, `assets/css/tokens.css` |
