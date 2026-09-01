@@ -17,4 +17,4 @@
 | **TASK-011** | Enhancement | Automated EXIF Image Metadata Extraction & Fallback Architecture | `gallery-engineer` | TASK-010 | **DONE** | `layouts/partials/gallery/exif.html`, `docs/gallery/exif-analysis.md` (`7e6d32d`) |
 | **TASK-012** | Maintenance | Fix EXIF Metadata Accessor & Resolution in `gallery/exif.html` | `gallery-engineer` | TASK-011 | **DONE** | `layouts/partials/gallery/exif.html`, `docs/reviews/exif-fix-audit-report.md` (`3826196`) |
 | **TASK-013** | Redesign | Unify Color Scheme into Single Theme from `docs/theme/colors.md` | `theme-engineer` | TASK-012 | **DONE** | `assets/css/tokens.css`, `docs/theme/design-system.md` (`d71d837`) |
-| **TASK-014** | Maintenance | Center Gallery Lightbox Carousel Modal in Browser Viewport | `gallery-engineer` | TASK-013 | **READY** | `docs/tasks/task-014-center-gallery-carousel-dialog.md`, `assets/css/components.css` |
+| **TASK-014** | Maintenance | Center Gallery Lightbox Carousel Modal in Browser Viewport | `gallery-engineer` | TASK-013 | **DISPATCHED** | `docs/tasks/task-014-center-gallery-carousel-dialog.md`, `assets/css/components.css` |
