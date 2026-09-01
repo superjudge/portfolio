@@ -18,4 +18,4 @@
 | **TASK-012** | Maintenance | Fix EXIF Metadata Accessor & Resolution in `gallery/exif.html` | `gallery-engineer` | TASK-011 | **DONE** | `layouts/partials/gallery/exif.html`, `docs/reviews/exif-fix-audit-report.md` (`3826196`) |
 | **TASK-013** | Redesign | Unify Color Scheme into Single Theme from `docs/theme/colors.md` | `theme-engineer` | TASK-012 | **DONE** | `assets/css/tokens.css`, `docs/theme/design-system.md` (`d71d837`) |
 | **TASK-014** | Maintenance | Center Gallery Lightbox Carousel Modal in Browser Viewport | `gallery-engineer` | TASK-013 | **DONE** | `assets/css/components.css`, `docs/reviews/center-gallery-carousel-dialog-audit.md` (`e2170a6`) |
-| **TASK-015** | Feature | Responsive Multi-Column Thumbnail Grid for Series Landing Pages | `gallery-engineer` | TASK-014 | **READY** | `docs/tasks/task-015-responsive-series-thumbnail-grid.md`, `layouts/partials/gallery/grid.html` |
+| **TASK-015** | Feature | Responsive Multi-Column Thumbnail Grid for Series Landing Pages | `gallery-engineer` | TASK-014 | **DISPATCHED** | `docs/tasks/task-015-responsive-series-thumbnail-grid.md`, `layouts/partials/gallery/grid.html` |
