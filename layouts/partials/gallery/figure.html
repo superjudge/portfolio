@@ -38,6 +38,15 @@
   {{ if not $imgRes }}
     {{ $imgRes = $page.Resources.GetMatch (printf "*%s*" $file) }}
   {{ end }}
+  {{ if not $imgRes }}
+    {{ $fileUnescaped := urls.PathUnescape $file }}
+    {{ if ne $fileUnescaped $file }}
+      {{ $imgRes = $page.Resources.GetMatch $fileUnescaped }}
+      {{ if not $imgRes }}
+        {{ $imgRes = $page.Resources.GetMatch (printf "*%s*" $fileUnescaped) }}
+      {{ end }}
+    {{ end }}
+  {{ end }}
 {{ end }}
 {{ if not $imgRes }}
   {{ $images := $page.Resources.ByType "image" }}

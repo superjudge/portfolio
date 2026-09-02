@@ -29,6 +29,15 @@
   {{ if not $img }}
     {{ $img = $page.Resources.GetMatch (printf "*%s*" $file) }}
   {{ end }}
+  {{ if not $img }}
+    {{ $fileUnescaped := urls.PathUnescape $file }}
+    {{ if ne $fileUnescaped $file }}
+      {{ $img = $page.Resources.GetMatch $fileUnescaped }}
+      {{ if not $img }}
+        {{ $img = $page.Resources.GetMatch (printf "*%s*" $fileUnescaped) }}
+      {{ end }}
+    {{ end }}
+  {{ end }}
 {{ end }}
 
 {{/* Initialize EXIF extracted variables */}}

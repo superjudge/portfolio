@@ -123,6 +123,29 @@ If JavaScript is disabled:
 2. All captions, plate indices, and series metadata are 100% visible in the primary DOM.
 3. The thumbnail grid retains full responsive layout and visual fidelity.
 
+### 5.3. Safe URI Resolution & Idempotent Encoding
+To handle filenames with spaces, special characters, or pre-encoded percent sequences (e.g., `ASCF1882-20260801-SoMe 1.jpg` vs. `SoMe%201.jpg`):
+1. **Hugo Template Unescaping (`urls.PathUnescape`)**:
+   In `layouts/partials/gallery/figure.html`, `picture.html`, and `exif.html`, resource lookup implements a multi-tier fallback:
+   - Direct match: `$page.Resources.GetMatch $file`
+   - Wildcard match: `$page.Resources.GetMatch (printf "*%s*" $file)`
+   - Unescaped match: If `$file` contains percent-encoded sequences, `$fileUnescaped := urls.PathUnescape $file` is checked against both exact and wildcard matchers.
+2. **Idempotent Client-Side Encoding (`safeURI`)**:
+   In `assets/js/gallery.js`, dynamic modal image rendering applies `safeURI(uri)`:
+   ```javascript
+   function safeURI(uri) {
+     if (!uri) return '';
+     try {
+       return encodeURI(decodeURI(uri));
+     } catch (e) {
+       return encodeURI(uri);
+     }
+   }
+   ```
+   This prevents double-encoding bugs where a pre-encoded URL (such as Hugo's `.RelPermalink` output with `%20`) would otherwise become `%2520` if passed to `encodeURI()`. The decoded string is normalized and safely re-encoded idempotently.
+3. **HTML Attribute Escaping**:
+   The output of `safeURI` is passed to `escapeHTML(safeURI(data.src))` when dynamically injecting into `mediaContainer.innerHTML`, preserving strict HTML boundary integrity.
+
 ---
 
 ## 6. Verification & Quality Handoff

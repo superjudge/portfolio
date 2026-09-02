@@ -23,6 +23,15 @@
       .replace(/'/g, '&#039;');
   }
 
+  function safeURI(uri) {
+    if (!uri) return '';
+    try {
+      return encodeURI(decodeURI(uri));
+    } catch (e) {
+      return encodeURI(uri);
+    }
+  }
+
   function initGallery() {
     var dialog = document.getElementById('gallery-dialog');
     if (!dialog || typeof dialog.showModal !== 'function') {
@@ -99,7 +108,7 @@
           '</div>';
       } else {
         mediaContainer.innerHTML =
-          '<img src="' + encodeURI(data.src) + '" alt="' + escapeHTML(data.alt) + '" width="' + data.width + '" height="' + data.height + '" loading="eager" decoding="async">';
+          '<img src="' + escapeHTML(safeURI(data.src)) + '" alt="' + escapeHTML(data.alt) + '" width="' + data.width + '" height="' + data.height + '" loading="eager" decoding="async">';
       }
 
       // Render caption & metadata
