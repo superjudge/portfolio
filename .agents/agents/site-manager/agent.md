@@ -1,3 +1,8 @@
+---
+name: site-manager
+description: Lead orchestrator for the project
+---
+
 # site-manager
 
 ## Role

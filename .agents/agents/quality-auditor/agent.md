@@ -1,3 +1,8 @@
+---
+name: quality-auditor
+description: Responsible for final review
+---
+
 # quality-auditor
 
 ## Role

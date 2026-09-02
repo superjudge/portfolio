@@ -1,3 +1,8 @@
+---
+name: gallery-engineer
+description: Own gallery specific presentation and behavior
+---
+
 # gallery-engineer
 
 ## Role

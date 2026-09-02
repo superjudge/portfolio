@@ -1,3 +1,8 @@
+---
+name: information-architect
+description: Own the information architecture
+---
+
 # information-architect
 
 ## Role

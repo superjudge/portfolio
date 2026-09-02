@@ -1,3 +1,8 @@
+---
+name: theme-engineer
+description: Own the theme implementation
+---
+
 # theme-engineer
 
 ## Role
