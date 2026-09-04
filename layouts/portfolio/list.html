@@ -32,10 +32,32 @@
             {{ $imageCount = len (.Resources.ByType "image") }}
           {{ end }}
 
+          {{ $series := . }}
           <article class="series-card">
             <a href="{{ .RelPermalink }}" class="series-card-link" aria-label="View series: {{ .Title }}">
-              <div class="series-card-media">
-                {{ $coverFile := .Params.hero_image | default "" }}
+              {{/* Orientation-aware card slot: resolve the same cover picture.html shows
+                   (hero_image via GetMatch, else first bundle image) and match the
+                   fixed-ratio slot to it — is-landscape (4/3) or is-portrait (3/4). */}}
+              {{ $coverFile := $series.Params.hero_image | default "" }}
+              {{ $cover := false }}
+              {{ if $coverFile }}
+                {{ $cover = $series.Resources.GetMatch $coverFile }}
+                {{ if not $cover }}{{ $cover = $series.Resources.GetMatch (printf "*%s*" $coverFile) }}{{ end }}
+              {{ end }}
+              {{ if not $cover }}
+                {{ $bundleImages := $series.Resources.ByType "image" }}
+                {{ if gt (len $bundleImages) 0 }}{{ $cover = index $bundleImages 0 }}{{ end }}
+              {{ end }}
+              {{ $orientation := "is-landscape" }}
+              {{ if $cover }}
+                {{/* EXIF-aware (TASK-020): classify by upright display dims via
+                     shared gallery/orient.html (read-only). Orientation-1
+                     fast path inside is a no-op, so existing covers keep
+                     byte-identical renditions. */}}
+                {{ $orient := partial "gallery/orient.html" (dict "img" $cover) }}
+                {{ if $orient.isPortrait }}{{ $orientation = "is-portrait" }}{{ end }}
+              {{ end }}
+              <div class="series-card-media {{ $orientation }}">
                 {{ partial "gallery/picture.html" (dict "page" . "file" $coverFile "alt" .Title "title" .Title "thumbnail" true "loading" "lazy") }}
               </div>
             </a>

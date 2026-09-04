@@ -31,7 +31,10 @@
 {{ $hasSpecs := $meta.hasSpecs }}
 {{ $loading := cond (le $index 4) "eager" "lazy" }}
 
-{{/* Find physical image resource for full-resolution lightbox reference */}}
+{{/* Find physical image resource for full-resolution lightbox reference.
+     TASK-018: no silent first-image fallback. When $file has no matching
+     resource we keep $imgRes false and warn, so picture.html renders its
+     honest placeholder instead of a duplicate of an unrelated photo. */}}
 {{ $imgRes := false }}
 {{ if $file }}
   {{ $imgRes = $page.Resources.GetMatch $file }}
@@ -47,30 +50,40 @@
       {{ end }}
     {{ end }}
   {{ end }}
-{{ end }}
-{{ if not $imgRes }}
-  {{ $images := $page.Resources.ByType "image" }}
-  {{ if gt (len $images) 0 }}
-    {{ $imgRes = index $images 0 }}
+  {{ if not $imgRes }}
+    {{ warnf "gallery/figure: series %q plate %d: file %q has no matching bundle resource — rendering placeholder" $page.RelPermalink $index $file }}
   {{ end }}
 {{ end }}
+
+{{/* EXIF-orientation-aware upright resource (TASK-018). Browsers auto-rotate
+     the original via its EXIF flag, but Hugo derivatives inherit stored dims
+     and strip the flag, so all dimensions, orientation classes, and modal
+     renditions below derive from the upright resource. */}}
+{{ $orient := partial "gallery/orient.html" (dict "img" $imgRes) }}
+{{ $upright := $orient.img }}
 
 {{ $fullSrc := "" }}
 {{ $fullWidth := 1200 }}
 {{ $fullHeight := 800 }}
 {{ if $imgRes }}
   {{ $fullSrc = $imgRes.RelPermalink }}
-  {{ $fullWidth = $imgRes.Width }}
-  {{ $fullHeight = $imgRes.Height }}
-  {{ if gt $imgRes.Width 1920 }}
-    {{ $modalJpg := $imgRes.Resize "1920x jpg q88" }}
+  {{ $fullWidth = $orient.width }}
+  {{ $fullHeight = $orient.height }}
+  {{ if gt $orient.width 1920 }}
+    {{ $modalJpg := $upright.Resize "1920x jpg q88" }}
     {{ $fullSrc = $modalJpg.RelPermalink }}
     {{ $fullWidth = $modalJpg.Width }}
     {{ $fullHeight = $modalJpg.Height }}
   {{ end }}
 {{ end }}
 
-<figure class="gallery-card gallery-figure" 
+{{/* Orientation derived from the upright (display) dimensions (TASK-016B/018).
+     Portrait (h > w) thumbs use a 3/4 slot; landscape uses 3/2.
+     Falls back to landscape when no resource is resolved. */}}
+{{ $isPortrait := $orient.isPortrait }}
+{{ $orientationClass := cond $isPortrait "is-portrait" "is-landscape" }}
+
+<figure class="gallery-card gallery-figure {{ $orientationClass }}" 
         id="photo-{{ $index }}" 
         data-photo-index="{{ $index }}"
         data-camera="{{ $camera }}"
@@ -79,7 +92,7 @@
         data-aperture="{{ $aperture }}"
         data-shutter-speed="{{ $shutterSpeed }}"
         data-iso="{{ $iso }}">
-  <div class="gallery-media-wrapper">
+  <div class="gallery-media-wrapper {{ $orientationClass }}">
     <a href="#photo-{{ $index }}" 
        class="gallery-media-link" 
        data-gallery-item 

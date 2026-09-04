@@ -1,0 +1,70 @@
+{{/*
+  gallery/orient.html — EXIF-Orientation-Aware Upright Resource Resolver (TASK-018)
+
+  Accepts a dict:
+    - img: Hugo image resource (or false/nil when unresolved)
+
+  Returns a dict:
+    - img:         Upright image resource. When the source carries a non-1 EXIF
+                   Orientation tag, this is `$img.Filter (images.AutoOrient)` —
+                   pixels physically rotated, dimensions normalized, orientation
+                   flag consumed. Otherwise the original resource untouched, so
+                   existing orientation-1 fixtures keep byte-identical renditions.
+    - orientation: EXIF orientation value (1-8, defaults to 1 when the tag or
+                   EXIF block is absent, e.g. PNGs or stripped files).
+    - isPortrait:  True when the *display* dimensions are portrait (h > w).
+                   Square (w == h) falls through to false = landscape slot.
+    - width:       Display width of the upright resource (0 when no resource).
+    - height:      Display height of the upright resource (0 when no resource).
+
+  Background: Hugo `$img.Width` / `$img.Height` report *stored* buffer dims and
+  ignore EXIF orientation (verified v0.165.0: a 6192x4128 buffer with
+  `Orientation: 8` / "Rotate 270 CW" still reports 6192x4128). Likewise
+  `Fit` / `Resize` derivatives inherit the stored orientation and strip the
+  EXIF flag, so portrait-intended photos rendered sideways. Detection must
+  therefore consult `$img.Exif.Tags.Orientation`, and renditions must be built
+  from the auto-oriented resource.
+
+  Display-orientation mapping (EXIF spec): 1,2,3,4 display as stored;
+  5,6,7,8 swap width/height. Rather than hard-coding the swap, `isPortrait`
+  is computed from the normalized upright resource, which also covers
+  mirror-only orientations (2, 4) whose pixels still need straightening.
+*/}}
+
+{{ $img := .img }}
+{{ $orientation := 1 }}
+{{ with $img }}
+  {{/* NOTE: Image.Exif is deprecated since Hugo v0.155.0; .Meta carries the
+       same tag map without build warnings. */}}
+  {{ with .Meta }}
+    {{ with .Exif }}
+      {{ with index . "Orientation" }}
+        {{ $orientation = int . }}
+      {{ end }}
+    {{ end }}
+  {{ end }}
+{{ end }}
+
+{{/* Straighten pixels only when an orientation flag demands it; no-op
+     resources keep their original identity (stable fingerprints). */}}
+{{ $upright := $img }}
+{{ if and $img (ne $orientation 1) }}
+  {{ $upright = $img.Filter (images.AutoOrient) }}
+{{ end }}
+
+{{ $isPortrait := false }}
+{{ $width := 0 }}
+{{ $height := 0 }}
+{{ with $upright }}
+  {{ $width = .Width }}
+  {{ $height = .Height }}
+  {{ $isPortrait = gt .Height .Width }}
+{{ end }}
+
+{{ return (dict
+  "img" $upright
+  "orientation" $orientation
+  "isPortrait" $isPortrait
+  "width" $width
+  "height" $height
+) }}

@@ -1,16 +1,68 @@
 {{/*
   gallery/grid.html — Responsive Multi-Column Series Thumbnail Grid Partial
-  
+
   Accepts Page context (.)
+
+  Grid source-resolution rule (TASK-018):
+    1. When `.Params.images` is present, each entry is resolved against the
+       leaf-bundle resources (exact `GetMatch`, then `*file*` glob). Entries
+       whose file has no matching resource are SKIPPED with a build warning —
+       never silently duplicated.
+    2. When `.Params.images` is absent, or when NONE of its entries resolve,
+       the grid falls back to every bundle image resource sorted by Name.
+    3. `total` / "Plate N of M" always describe the final rendered list, so
+       the count stays consistent with what the visitor sees.
+
+  Rationale: front matter may reference a file that was renamed or never
+  uploaded (e.g. `images: [{file: "01.jpg"}]` alongside `R0000*.JPG`
+  resources). Rendering the first bundle image N times for N unresolvable
+  entries hides the authoring error; warn-and-skip plus bundle fallback
+  keeps the series browsable and the mistake visible in build output.
 */}}
 
 {{ $page := . }}
 {{ $images := slice }}
 
 {{ with .Params.images }}
-  {{ $images = . }}
+  {{ range . }}
+    {{ $entry := . }}
+    {{ $entryDict := dict }}
+    {{ if reflect.IsMap $entry }}
+      {{ $entryDict = $entry }}
+    {{ else }}
+      {{ $entryDict = dict "file" (printf "%v" $entry) "title" "" "alt" "" }}
+    {{ end }}
+    {{ $file := $entryDict.file | default "" }}
+    {{ $res := false }}
+    {{ if $file }}
+      {{ $res = $page.Resources.GetMatch $file }}
+      {{ if not $res }}
+        {{ $res = $page.Resources.GetMatch (printf "*%s*" $file) }}
+      {{ end }}
+      {{ if not $res }}
+        {{ $fileUnescaped := urls.PathUnescape $file }}
+        {{ if ne $fileUnescaped $file }}
+          {{ $res = $page.Resources.GetMatch $fileUnescaped }}
+          {{ if not $res }}
+            {{ $res = $page.Resources.GetMatch (printf "*%s*" $fileUnescaped) }}
+          {{ end }}
+        {{ end }}
+      {{ end }}
+    {{ end }}
+    {{ if $res }}
+      {{ $images = $images | append $entryDict }}
+    {{ else }}
+      {{ warnf "gallery/grid: series %q: images entry %q has no matching bundle resource — skipping (no silent duplicate rendered)" $page.RelPermalink $file }}
+    {{ end }}
+  {{ end }}
+  {{ if eq (len $images) 0 }}
+    {{ warnf "gallery/grid: series %q: none of the .Params.images entries resolved — falling back to all bundle images" $page.RelPermalink }}
+    {{ range sort ($page.Resources.ByType "image") "Name" }}
+      {{ $images = $images | append (dict "file" .Name "title" .Title "alt" .Title) }}
+    {{ end }}
+  {{ end }}
 {{ else }}
-  {{ range .Resources.ByType "image" }}
+  {{ range sort (.Resources.ByType "image") "Name" }}
     {{ $images = $images | append (dict "file" .Name "title" .Title "alt" .Title) }}
   {{ end }}
 {{ end }}

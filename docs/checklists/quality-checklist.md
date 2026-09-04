@@ -2,7 +2,7 @@
 
 - **Task ID**: TASK-006 / TASK-013 / TASK-014 / TASK-015
 - **Auditor**: `quality-auditor`
-- **Date**: 2026-09-01
+- **Date**: 2026-09-01 (updated 2026-09-04 for TASK-016AB, see §5)
 - **Status**: AUDIT COMPLETE — ALL RELEASE GATES PASSED (100% COMPLIANCE)
 
 ---
@@ -61,3 +61,17 @@
 | **DS-03** | Whitespace & structural breathing room | `design-system.md` | **PASS** | Ample section gaps (`--space-16`, `--space-24`) and calm photo presentation. |
 | **DS-04** | Multi-column responsive grid layout | Viewports 320px–2560px | **PASS** | 4 cols ($\ge 1440\text{px}$), 3 cols ($1024-1439\text{px}$), 2 cols ($640-1023\text{px}$), 1 col ($< 640\text{px}$) (TASK-015). |
 | **DS-05** | Editorial metadata display & modal EXIF | `content-model.md` | **PASS** | Complete EXIF exposure badges rendered in modal dialog with clean high-contrast monospace formatting. |
+
+---
+
+## 5. TASK-016AB Orientation Addendum (2026-09-04)
+
+Orientation-aware series cards (016A) + gallery thumbnails (016B). Proven with a temporary 5-plate mixed fixture (3× portrait 900×1200, 2× landscape 1200×800); fixture removed afterwards, `content/` clean. Full report: `docs/reviews/orientation-audit-016AB.md`.
+
+| Check ID | Verification Item | Result | Notes / Status |
+| :--- | :--- | :---: | :--- |
+| **OR-01** | Series cards: landscape → 4/3, portrait → 3/4, no cross-orientation crop | **PASS** | `is-landscape`/`is-portrait` on `.series-card-media`; portrait card thumb 600×800 Fit; gaps/masonry unchanged. |
+| **OR-02** | Gallery: portrait → 3/4, landscape → 3/2; columns 4/3/2/1 unchanged | **PASS** | Orientation classes on `<figure>` + `.gallery-media-wrapper`; grid breakpoints untouched. |
+| **OR-03** | CLS=0; eager first 4 / lazy rest; `sizes` preserved | **PASS** | `width`/`height` + inline `aspect-ratio` + reserved slots; 4 eager / 1 lazy on 5-plate fixture. |
+| **OR-04** | Headings, alt, keyboard, no-JS fallback, mobile | **PASS** | Full-site: one `<h1>`, 0 skips; 0 empty alt; `#photo-N` triple links; JS untouched; 1-col mobile clean. |
+| **OR-05** | Build, links, file ownership | **PASS** | `hugo --gc --minify` 0 errors/warnings; 576 links / 0 broken; no `assets/js`, `content`, or `config` changes. |

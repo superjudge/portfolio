@@ -1,6 +1,6 @@
 # Gallery & Portfolio Architecture Specification
 
-- **Task**: TASK-015 (Responsive Series Thumbnail Grid & Carousel Modal)
+- **Task**: TASK-015 (Responsive Series Thumbnail Grid & Carousel Modal) + TASK-016B (Orientation-Aware Thumbnails) + TASK-018 (EXIF-Orientation Portrait Detection & Single-Photo Grid Fallback Fix)
 - **Author**: `gallery-engineer`
 - **Status**: COMPLETE
 - **Target Audience**: `site-manager`, `theme-engineer`, `information-architect`, `quality-auditor`
@@ -14,7 +14,7 @@ The gallery architecture follows the foundational principle of **Static-First Pr
 ### Core Architectural Decisions:
 1. **Responsive Multi-Column Thumbnail Grid**: Series landing pages render responsive thumbnail cards adapting dynamically across viewports (4 columns on widescreen $\ge 1440\text{px}$, 3 columns on desktop $1024-1439\text{px}$, 2 columns on tablet $640-1023\text{px}$, and 1 column on mobile $< 640\text{px}$).
 2. **Hugo Leaf Page Bundle Model**: Series are authored in `content/portfolio/<slug>/index.md`. Photographic assets reside alongside the markdown file as page resources, enabling native Hugo image transformations (`.Resize`, `.Fit`, WebP transcoding).
-3. **Zero Cumulative Layout Shift (CLS)**: Every thumbnail card container enforces a reserved `3:2` aspect-ratio slot (`.gallery-media-wrapper`), reinforced with explicit HTML `width` and `height` attributes on `<img>` and responsive `sizes` descriptors.
+3. **Zero Cumulative Layout Shift (CLS)**: Every thumbnail card container reserves an orientation-matched aspect-ratio slot (`.gallery-media-wrapper.is-landscape` → `3:2`, `.gallery-media-wrapper.is-portrait` → `3:4`), reinforced with explicit HTML `width` and `height` attributes on `<img>` and responsive `sizes` descriptors.
 4. **Accessible Photographic Cards**: Each photograph in the grid is encapsulated in a semantic `<figure>` with `<figcaption>`, permanent in-page anchor IDs (`#photo-1`, `#photo-2`), and complete technical EXIF exposure specifications embedded in data attributes and DOM nodes.
 5. **Progressive Enhancement Lightbox Carousel**: An ultra-lightweight vanilla JavaScript module (`assets/js/gallery.js`, < 3.5KB) connects grid thumbnail clicks directly to the native HTML5 `<dialog>` lightbox viewer, presenting full-resolution photographic assets with rich EXIF metadata badges (Camera, Lens, Focal Length, Aperture, Shutter Speed, ISO) and circular keyboard navigation (`ArrowLeft`, `ArrowRight`, `Escape`). Without JavaScript, every link degrades gracefully to in-page anchors.
 
@@ -65,10 +65,32 @@ sizes="(min-width: 1440px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50
 ### 3.3. Thumbnail Card Architecture
 
 Each grid card (`.gallery-card.gallery-figure`) contains:
-1. **Media Container (`.gallery-media-wrapper`)**: Reserved `3:2` aspect ratio container with subtle Nordic background and overflow clipping.
+1. **Media Container (`.gallery-media-wrapper`)**: Orientation-matched reserved aspect-ratio slot — `3:2` for landscape (`.is-landscape`), `3:4` for portrait (`.is-portrait`) — with subtle Nordic background and overflow clipping. The orientation class is derived in `gallery/figure.html` from the already-resolved image resource dimensions (`gt $imgRes.Height $imgRes.Width`), so `object-fit: cover` only ever crops within the matching orientation, never across it.
 2. **Interactive Zoom Anchor (`.gallery-media-link`)**: Zoom-in cursor with subtle image scale transition (`scale(1.03)`) and accessible `aria-label`.
 3. **Editorial Caption (`.gallery-caption`)**: Title, plate index (`Plate N of Total`), location, year, and direct anchor link (`#photo-N`).
 4. **Data Bindings**: `data-full-src`, `data-full-width`, `data-full-height`, and technical exposure attributes (`data-camera`, `data-lens`, `data-focal-length`, `data-aperture`, `data-shutter-speed`, `data-iso`).
+
+### 3.4. Orientation-Aware Thumbnail Pipeline (TASK-016B, corrected by TASK-018)
+
+- **Orientation rule**: `$isPortrait` is computed from the *display* (EXIF-normalized) dimensions, never from raw stored dims. Square images (`w == h`) fall through to the landscape slot.
+- **Shared resolver (`gallery/orient.html`, TASK-018)**: single source of truth used by both `gallery/figure.html` and `gallery/picture.html`. It reads the EXIF `Orientation` tag via the non-deprecated `.Meta.Exif` map (defaults to `1` when EXIF/tags are absent, e.g. PNGs), and when the flag is non-1 it returns `$img.Filter (images.AutoOrient)` — pixels physically rotated, dimensions normalized, flag consumed. Orientation-1 resources pass through untouched, so existing fixtures keep byte-identical renditions and stable fingerprints.
+- **Why AutoOrient is required (verified Hugo v0.165.0)**: `$img.Width` / `$img.Height` report *stored* buffer dims and ignore EXIF orientation (a `6192×4128` buffer with `Orientation: 8` / "Rotate 270 CW" still reports `6192×4128`); `Fit` / `Resize` derivatives inherit the stored orientation and strip the EXIF flag, so without straightening, portrait-intended photos render sideways. After `images.AutoOrient`, an Orientation-8 source measures `4128×6192` and `Fit "600x800"` yields an upright `533×800` rendition with no residual orientation flag.
+- **Display-orientation mapping**: EXIF values 5–8 swap width/height (portrait display); 1–4 do not — but rather than hard-coding the swap, `isPortrait = gt upright.Height upright.Width`, which also covers mirror-only flags (2, 4) whose pixels still need straightening. Rotate-90-CW (6), Rotate-270-CW (8), and 180° (3) are all normalized by the same filter.
+- **`gallery/picture.html` (`thumbnail:true` branch)**: portrait sources render `Fit "600x800 …"` (WebP + JPEG, `q85`); landscape sources render `Fit "800x600 …"`. Output keeps `<picture>` WebP/JPEG, explicit `width`/`height`, inline `aspect-ratio: W / H`, `loading`, and `decoding="async"` — CLS stays zero.
+- **Series detail cards (`gallery/figure.html`)**: keep the responsive `Resize` variant path with `sizes="(min-width: 1440px) 25vw, (min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"` and all `data-full-*` + EXIF bindings unchanged; `data-full-width/height` report display dims, and the `>1920` modal derivative (`Resize "1920x jpg q88"`, e.g. `1920×2880` for portraits) is built from the upright resource. Orientation is expressed purely via the `is-portrait` / `is-landscape` classes on `<figure>` and `.gallery-media-wrapper`.
+- **Known boundary (flagged for site-manager)**: `layouts/portfolio/list.html` and `layouts/index.html` compute the series-card slot from *stored* dims (`gt $cover.Height $cover.Width`) and are 016A-owned / out of gallery-engineer scope. A series whose cover carries EXIF rotation gets a landscape card slot with a portrait rendition until those two files adopt `gallery/orient.html`. Card *images* themselves are already upright via the shared `picture.html` path.
+- **Responsive columns** are unchanged from TASK-015 (4 / 3 / 2 / 1 across widescreen / desktop / tablet / mobile).
+- **Static-first**: every plate remains a semantic `<figure>` with a `#photo-N` anchor; the lightbox (`assets/js/gallery.js`) is untouched and the grid degrades gracefully without JS.
+
+### 3.5. Grid Source-Resolution Rule (TASK-018)
+
+`gallery/grid.html` resolves the plate list as follows:
+
+1. When `.Params.images` is present, each entry is matched against leaf-bundle resources (exact `GetMatch`, then `*file*` glob, in declared order). Entries with no matching resource are **skipped with a `warnf` build warning** — never rendered as duplicates of another photo.
+2. When `.Params.images` is absent, **or when none of its entries resolve**, the grid falls back to all bundle image resources sorted by `Name`.
+3. `total` / "Plate N of M" always describe the final rendered list.
+
+Cover fallback for series *cards* is a separate, intentional contract (016A): `gallery/picture.html` with `thumbnail:true` resolves `hero_image` via `GetMatch`, else the first bundle image — matching the slot `list.html` advertises — so cards always show a cover without build warnings. Non-thumbnail plates have no such fallback; an unresolvable file renders the honest SVG placeholder (`figure.html` emits the warning).
 
 ---
 
@@ -151,5 +173,6 @@ To handle filenames with spaces, special characters, or pre-encoded percent sequ
 ## 6. Verification & Quality Handoff
 
 - **Hugo Build**: Verified with `hugo --gc --minify` with zero warnings and zero errors.
+- **TASK-018 verification (Hugo v0.165.0, repro `content/portfolio/more-street-photos/`, draft)**: `hugo -D --gc --minify` renders 7 plates (3× `is-portrait` for EXIF Orientation-8 files R0000218/219/221 with upright `4128×6192` display dims, `1920×2880` modal fulls, portrait srcsets; 4× `is-landscape` for Orientation-1 files), `#photo-1…7`, `sizes`, `data-full-*` + EXIF bindings, eager-first-4/lazy-rest intact. The only warnings are the two intentional `gallery/grid` notices about the dangling `01.jpg` entry + bundle fallback. Production build (drafts excluded) stays at zero warnings.
 - **Boundary Compliance**: Strictly confined to `layouts/partials/gallery/**`, `assets/css/components.css`, `assets/js/**`, and `docs/gallery/**`.
 - **Handoff to `site-manager` / `quality-auditor`**: Ready for verification across viewports and accessibility auditing.

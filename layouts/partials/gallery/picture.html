@@ -24,6 +24,12 @@
 {{ $sizes := .sizes | default "(min-width: 1280px) 1200px, (min-width: 768px) 90vw, 100vw" }}
 {{ $thumbnail := .thumbnail | default false }}
 
+{{/* Cover fallback (016A contract): series-card thumbnails resolve the same
+     cover list.html advertises — hero_image via GetMatch, else the first
+     bundle image — so the card slot and the rendered cover never disagree.
+     Non-thumbnail plates (gallery/figure.html) get NO silent fallback:
+     grid.html only passes resolved files, and an unresolvable file renders
+     the honest placeholder below (figure.html already emits the warning). */}}
 {{ $img := false }}
 {{ if $file }}
   {{ $img = $page.Resources.GetMatch $file }}
@@ -41,20 +47,34 @@
   {{ end }}
 {{ end }}
 
-{{ if not $img }}
+{{ if and (not $img) $thumbnail }}
   {{ $images := $page.Resources.ByType "image" }}
   {{ if gt (len $images) 0 }}
     {{ $img = index $images 0 }}
   {{ end }}
 {{ end }}
 
-{{ if $img }}
-  {{ $w := $img.Width }}
-  {{ $h := $img.Height }}
+{{/* EXIF-orientation-aware upright resource (TASK-018): detection and every
+     rendition below operate on display (auto-oriented) dimensions, so
+     EXIF-rotated portraits get portrait slots and upright pixels. */}}
+{{ $orient := partial "gallery/orient.html" (dict "img" $img) }}
+{{ $imgU := $orient.img }}
+
+{{ if $imgU }}
+  {{ $w := $orient.width }}
+  {{ $h := $orient.height }}
 
   {{ if $thumbnail }}
-    {{ $thumbWebp := $img.Fit "800x600 webp q85" }}
-    {{ $thumbJpg := $img.Fit "800x600 jpg q85" }}
+    {{/* Orientation-aware thumbnail renditions (TASK-016B/018):
+         portrait sources fit a 3/4 box, landscape sources fit a 3/2 box,
+         so no cross-orientation crop is baked into the rendition. */}}
+    {{ $isPortrait := $orient.isPortrait }}
+    {{ $thumbWebp := $imgU.Fit "800x600 webp q85" }}
+    {{ $thumbJpg := $imgU.Fit "800x600 jpg q85" }}
+    {{ if $isPortrait }}
+      {{ $thumbWebp = $imgU.Fit "600x800 webp q85" }}
+      {{ $thumbJpg = $imgU.Fit "600x800 jpg q85" }}
+    {{ end }}
     <picture class="gallery-picture {{ $class }}">
       <source type="image/webp" srcset="{{ $thumbWebp.RelPermalink }}">
       <source type="image/jpeg" srcset="{{ $thumbJpg.RelPermalink }}">
@@ -75,13 +95,13 @@
     {{ $wMed := int (math.Min 1200 (float $w)) }}
     {{ $wLarge := int (math.Min 1920 (float $w)) }}
 
-    {{ $smallWebp := $img.Resize (printf "%dx webp q85" $wSmall) }}
-    {{ $medWebp := $img.Resize (printf "%dx webp q85" $wMed) }}
-    {{ $largeWebp := $img.Resize (printf "%dx webp q85" $wLarge) }}
+    {{ $smallWebp := $imgU.Resize (printf "%dx webp q85" $wSmall) }}
+    {{ $medWebp := $imgU.Resize (printf "%dx webp q85" $wMed) }}
+    {{ $largeWebp := $imgU.Resize (printf "%dx webp q85" $wLarge) }}
 
-    {{ $smallJpg := $img.Resize (printf "%dx jpg q85" $wSmall) }}
-    {{ $medJpg := $img.Resize (printf "%dx jpg q85" $wMed) }}
-    {{ $largeJpg := $img.Resize (printf "%dx jpg q85" $wLarge) }}
+    {{ $smallJpg := $imgU.Resize (printf "%dx jpg q85" $wSmall) }}
+    {{ $medJpg := $imgU.Resize (printf "%dx jpg q85" $wMed) }}
+    {{ $largeJpg := $imgU.Resize (printf "%dx jpg q85" $wLarge) }}
 
     <picture class="gallery-picture {{ $class }}">
       <source 
