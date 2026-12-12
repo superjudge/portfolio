@@ -19,9 +19,12 @@ summaryLength = 30
     journal = '/journal/:slug/'
 
 [imaging]
-  quality = 85
   resampleFilter = 'catmullrom'
   anchor = 'smart'
+  [imaging.jpeg]
+    quality = 85
+  [imaging.webp]
+    quality = 85
   [imaging.exif]
     includeFields = '.*'
     excludeFields = ''

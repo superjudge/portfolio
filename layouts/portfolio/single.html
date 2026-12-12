@@ -21,7 +21,7 @@
 
       <h1 class="page-title">{{ .Title }}</h1>
 
-      {{ with .Params.summary }}
+      {{ with .RawSummary }}
         <p class="page-summary lead">{{ . }}</p>
       {{ end }}
     </header>

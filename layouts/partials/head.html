@@ -7,9 +7,9 @@
 
 {{/* Meta Description */}}
 {{ $description := site.Params.description }}
-{{ with .Params.description }}
+{{ with .Description }}
   {{ $description = . }}
-{{ else with .Params.summary }}
+{{ else with .RawSummary }}
   {{ $description = . }}
 {{ end }}
 <meta name="description" content="{{ $description }}">

@@ -3,9 +3,9 @@
   <header class="page-header">
     <div class="eyebrow">Field Notes & Essays</div>
     <h1 class="page-title">{{ .Title }}</h1>
-    {{ with .Params.description }}
+    {{ with .Description }}
       <p class="page-summary lead">{{ . }}</p>
-    {{ else with .Params.summary }}
+    {{ else with .RawSummary }}
       <p class="page-summary lead">{{ . }}</p>
     {{ end }}
   </header>
@@ -31,7 +31,7 @@
               <a href="{{ .RelPermalink }}">{{ .Title }}</a>
             </h2>
 
-            {{ with .Params.summary }}
+            {{ with .RawSummary }}
               <p class="journal-entry-summary">{{ . }}</p>
             {{ end }}
 
